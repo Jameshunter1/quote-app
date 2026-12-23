@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { SyncBadge } from '@/components/SyncBadge';
-import { Body, Card, PrimaryButton, Screen, SecondaryButton, Subtitle, Title } from '@/components/ui';
+import { Body, Card, Pill, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, Title } from '@/components/ui';
 import {
   addJobPhoto,
   getJob,
@@ -56,6 +56,7 @@ export default function JobDetailScreen() {
   }
 
   const totals = runningTotals(lines, quote?.hstEnabled ?? job.hstEnabled, orders);
+  const unsigned = orders.find((order) => order.status !== 'signed');
 
   async function shareQuote() {
     if (!job || !quote) {
@@ -67,13 +68,19 @@ export default function JobDetailScreen() {
     await sharePdf(html, `${job.clientName}-quote.pdf`);
   }
 
+  const nextAction = !quote
+    ? { label: 'Build the quote', onPress: () => router.push(`/jobs/${job.id}/quote`) }
+    : unsigned
+      ? { label: 'Get the change signed', onPress: () => router.push(`/jobs/${job.id}/change/${unsigned.id}`) }
+      : { label: 'Share quote PDF', onPress: shareQuote };
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 48 }}>
         <View style={styles.row}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 4 }}>
             <Title>{job.clientName}</Title>
-            <Subtitle>{job.siteAddress || 'No site address'}</Subtitle>
+            <Subtitle>{job.siteAddress || 'No site address yet'}</Subtitle>
           </View>
           <SyncBadge />
         </View>
@@ -82,69 +89,90 @@ export default function JobDetailScreen() {
         </Body>
         {job.notes ? <Body>{job.notes}</Body> : null}
 
-        <Card>
-          <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Live running total</Text>
-          <Text style={[styles.total, { color: theme.text }]}>{formatCad(totals.runningTotalCents)}</Text>
-          <Text style={{ color: theme.textSecondary }}>
+        <Card style={{ backgroundColor: theme.ink, borderColor: theme.ink }}>
+          <Text style={styles.totalLabel}>Live running total</Text>
+          <Text style={styles.total}>{formatCad(totals.runningTotalCents)}</Text>
+          <Text style={styles.totalMeta}>
             Quote {formatCad(totals.quote.totalCents)}
             {quote?.hstEnabled ?? job.hstEnabled ? ' incl. 13% HST' : ''} · Signed changes{' '}
             {formatCad(totals.signedChangeTotalCents)}
           </Text>
         </Card>
 
-        <PrimaryButton label="Build / edit quote" onPress={() => router.push(`/jobs/${job.id}/quote`)} />
-        <SecondaryButton label="AI quote draft" onPress={() => router.push(`/jobs/${job.id}/ai-draft`)} />
-        <SecondaryButton label="Log change order" onPress={() => router.push(`/jobs/${job.id}/change/new`)} />
-        <SecondaryButton label="Share quote PDF" onPress={shareQuote} />
-        <SecondaryButton label="Edit job" onPress={() => router.push(`/jobs/${job.id}/edit`)} />
+        <PrimaryButton label={nextAction.label} onPress={nextAction.onPress} />
+        <View style={styles.actions}>
+          {quote ? (
+            <View style={{ flex: 1 }}>
+              <SecondaryButton label="Edit quote" onPress={() => router.push(`/jobs/${job.id}/quote`)} />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <SecondaryButton label="Log a change" onPress={() => router.push(`/jobs/${job.id}/change/new`)} />
+          </View>
+        </View>
+        <View style={styles.actions}>
+          <View style={{ flex: 1 }}>
+            <SecondaryButton label="Draft quote" onPress={() => router.push(`/jobs/${job.id}/ai-draft`)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <SecondaryButton label="Edit job" onPress={() => router.push(`/jobs/${job.id}/edit`)} />
+          </View>
+        </View>
 
-        <Text style={[styles.section, { color: theme.text }]}>Job photos</Text>
+        <SectionLabel>Timeline</SectionLabel>
+        <Card>
+          <View style={styles.cardTop}>
+            <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>Original quote</Text>
+            <Pill label={quote ? 'Saved' : 'Not started'} tone={quote ? 'success' : 'warning'} />
+          </View>
+          <Text style={{ color: theme.textSecondary }}>
+            {quote
+              ? `${lines.length} line ${lines.length === 1 ? 'item' : 'items'} · ${formatCad(totals.quote.totalCents)}`
+              : 'No quote saved yet'}
+          </Text>
+        </Card>
+        {orders.length === 0 ? (
+          <Subtitle>No change orders yet. Log an extra or credit when the job changes.</Subtitle>
+        ) : (
+          orders.map((order) => (
+            <Pressable key={order.id} onPress={() => router.push(`/jobs/${job.id}/change/${order.id}`)}>
+              <Card>
+                <View style={styles.cardTop}>
+                  <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>{order.title}</Text>
+                  <Pill
+                    label={order.status === 'signed' ? 'Signed' : 'Needs signature'}
+                    tone={order.status === 'signed' ? 'success' : 'warning'}
+                  />
+                </View>
+                <Text style={{ color: theme.textSecondary }}>
+                  {order.status === 'signed' ? 'Locked proof record' : 'Draft, still editable'} ·{' '}
+                  {formatCad(order.priceDeltaCents)} before HST
+                </Text>
+              </Card>
+            </Pressable>
+          ))
+        )}
+
+        <SectionLabel>Job photos</SectionLabel>
         <PhotoStrip
+          emptyLabel="Add site photos for this job."
           uris={photos.map((photo) => photo.localUri)}
           onAdd={async (uri) => {
             await addJobPhoto(db, job.id, uri);
             refresh();
           }}
         />
-
-        <Text style={[styles.section, { color: theme.text }]}>Timeline</Text>
-        <Card>
-          <Text style={[styles.itemTitle, { color: theme.text }]}>Original quote</Text>
-          <Text style={{ color: theme.textSecondary }}>
-            {quote ? `${lines.length} line items · ${formatCad(totals.quote.totalCents)}` : 'No quote saved yet'}
-          </Text>
-        </Card>
-        {orders.map((order) => (
-          <PressableCard
-            key={order.id}
-            title={order.title}
-            detail={`${order.status === 'signed' ? 'Signed and locked' : 'Draft'} · ${formatCad(order.priceDeltaCents)}`}
-            onPress={() => router.push(`/jobs/${job.id}/change/${order.id}`)}
-          />
-        ))}
       </ScrollView>
     </Screen>
   );
 }
 
-function PressableCard({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Card>
-      <Text onPress={onPress} style={[styles.itemTitle, { color: theme.text }]}>
-        {title}
-      </Text>
-      <Text onPress={onPress} style={{ color: theme.textSecondary }}>
-        {detail}
-      </Text>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  totalLabel: { fontSize: 14, fontWeight: '700' },
-  total: { fontSize: 32, fontWeight: '800' },
-  section: { fontSize: 20, fontWeight: '800', marginTop: 8 },
+  totalLabel: { color: '#D6D3D1', fontSize: 14, fontWeight: '700' },
+  total: { color: '#FFFFFF', fontSize: 34, fontWeight: '800' },
+  totalMeta: { color: '#E7E5E4', fontSize: 14, lineHeight: 20 },
+  actions: { flexDirection: 'row', gap: 10 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   itemTitle: { fontSize: 18, fontWeight: '800' },
 });

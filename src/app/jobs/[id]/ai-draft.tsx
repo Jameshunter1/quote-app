@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import { getJob, listPriceItems, saveQuote } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import type { QuoteDraft } from '@/domain/types';
@@ -77,37 +77,42 @@ export default function AiDraftScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Subtitle>
-          Capture a voice note and photos. If you are offline or no AI endpoint is configured, SiteProof builds an editable
-          local draft from your notes and price list.
+          Talk through the job or type notes. If you are offline, SiteProof still builds an editable draft from your notes
+          and price list.
         </Subtitle>
-        <Field
-          label="Typed notes (optional backup for the voice note)"
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          style={{ minHeight: 96, textAlignVertical: 'top' }}
-        />
-        <SecondaryButton
-          label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
-          onPress={toggleRecord}
-        />
-        {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
-        <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
+        <Card>
+          <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>1. Capture the job</Text>
+          <SecondaryButton
+            label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
+            onPress={toggleRecord}
+          />
+          {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
+          <Field
+            label="Typed notes"
+            hint="Useful if the site is too loud for a voice note."
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            style={{ minHeight: 96, textAlignVertical: 'top' }}
+          />
+          <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
+        </Card>
         <PrimaryButton label="Generate editable draft" onPress={generate} />
         {draft ? (
           <Card>
-            <Text style={{ color: theme.text, fontWeight: '800' }}>
-              {draft.source === 'local-fallback' ? 'Local fallback draft' : 'AI draft'}
-            </Text>
+            <Pill
+              label={draft.source === 'local-fallback' ? 'Local draft' : 'AI draft'}
+              tone={draft.source === 'local-fallback' ? 'warning' : 'success'}
+            />
             <Text style={{ color: theme.textSecondary }}>{draft.transcript}</Text>
             {draft.lines.map((line) => (
               <Text key={`${line.name}-${line.unit}`} style={{ color: theme.text }}>
                 {line.quantity} {line.unit} · {line.name} · {formatCad(line.unitPriceCents)}
               </Text>
             ))}
-            <PrimaryButton label="Edit as quote" onPress={applyDraft} />
+            <PrimaryButton label="Review and edit quote" onPress={applyDraft} />
           </Card>
         ) : null}
       </ScrollView>

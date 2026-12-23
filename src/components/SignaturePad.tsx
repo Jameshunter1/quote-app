@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { useTheme } from '@/hooks/use-theme';
 import { SecondaryButton } from './ui';
 
 type Point = { x: number; y: number };
@@ -28,6 +29,7 @@ export function SignaturePad({
 }: {
   onChange: (svg: string, hasInk: boolean) => void;
 }) {
+  const theme = useTheme();
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const sizeRef = useRef({ width: 320, height: 180 });
   const strokesRef = useRef<Point[][]>([]);
@@ -38,8 +40,9 @@ export function SignaturePad({
 
   return (
     <View style={styles.wrap}>
+      <Text style={[styles.caption, { color: theme.text }]}>Customer signs here</Text>
       <View
-        style={styles.pad}
+        style={[styles.pad, { borderColor: theme.ink, backgroundColor: '#FFFFFF' }]}
         onLayout={(event) => {
           sizeRef.current = {
             width: event.nativeEvent.layout.width,
@@ -73,7 +76,10 @@ export function SignaturePad({
             strokesRef.current.some((stroke) => stroke.length > 1),
           );
         }}>
-        <Svg width="100%" height="100%">
+        {strokes.length === 0 ? (
+          <Text style={[styles.placeholder, { color: theme.textSecondary }]}>Draw the signature with a finger</Text>
+        ) : null}
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           {strokes.map((stroke, index) => (
             <Path
               key={index}
@@ -101,12 +107,17 @@ export function SignaturePad({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
+  caption: { fontSize: 15, fontWeight: '800' },
   pad: {
-    height: 200,
+    height: 220,
     borderWidth: 2,
-    borderColor: '#111111',
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
     overflow: 'hidden',
+    justifyContent: 'center',
+  },
+  placeholder: {
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, ToggleRow } from '@/components/ui';
 import { getJob, getQuoteForJob, listPriceItems, listQuoteLines, saveQuote } from '@/db/repository';
 import { formatCad, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
 import { quoteTotals } from '@/domain/quoteMath';
@@ -30,6 +30,7 @@ export default function QuoteScreen() {
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [priceItems, setPriceItems] = useState<PriceItem[]>([]);
   const [showPicker, setShowPicker] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -64,6 +65,20 @@ export default function QuoteScreen() {
     [lines],
   );
   const totals = quoteTotals(parsed, hstEnabled);
+  const visibleItems = priceItems.filter((item) => {
+    const needle = pickerQuery.trim().toLowerCase();
+    if (!needle) return true;
+    return item.name.toLowerCase().includes(needle) || item.category.toLowerCase().includes(needle);
+  });
+
+  function updateLine(index: number, patch: Partial<DraftLine>) {
+    setLines((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  }
+
+  function bumpQuantity(index: number, delta: number) {
+    const current = parseQuantityInput(lines[index]?.quantity ?? '0') ?? 0;
+    updateLine(index, { quantity: String(Math.max(0, Number((current + delta).toFixed(2)))) });
+  }
 
   function addCustom() {
     setLines((current) => [
@@ -85,6 +100,7 @@ export default function QuoteScreen() {
       },
     ]);
     setShowPicker(false);
+    setPickerQuery('');
   }
 
   async function save() {
@@ -106,47 +122,53 @@ export default function QuoteScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
-        <Subtitle>Add saved price items or custom lines. Totals update as you type.</Subtitle>
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        <Subtitle>Add saved rates or a custom line. The total updates as you type.</Subtitle>
+        {lines.length === 0 ? (
+          <Card>
+            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>No lines yet</Text>
+            <Subtitle>Start with a saved price item, or add a custom line for this job.</Subtitle>
+          </Card>
+        ) : null}
         {lines.map((line, index) => (
           <Card key={line.key}>
-            <Field
-              label="Item"
-              value={line.name}
-              onChangeText={(value) =>
-                setLines((current) => current.map((row, i) => (i === index ? { ...row, name: value } : row)))
-              }
-            />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Field label="Item" value={line.name} onChangeText={(value) => updateLine(index, { name: value })} />
+            <View style={styles.qtyRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => bumpQuantity(index, -1)}
+                style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
+                <Text style={[styles.stepperLabel, { color: theme.text }]}>−</Text>
+              </Pressable>
               <View style={{ flex: 1 }}>
                 <Field
                   label="Qty"
                   value={line.quantity}
                   keyboardType="decimal-pad"
-                  onChangeText={(value) =>
-                    setLines((current) => current.map((row, i) => (i === index ? { ...row, quantity: value } : row)))
-                  }
+                  onChangeText={(value) => updateLine(index, { quantity: value })}
                 />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => bumpQuantity(index, 1)}
+                style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
+                <Text style={[styles.stepperLabel, { color: theme.text }]}>+</Text>
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Unit" value={line.unit} onChangeText={(value) => updateLine(index, { unit: value })} />
               </View>
               <View style={{ flex: 1 }}>
                 <Field
-                  label="Unit"
-                  value={line.unit}
-                  onChangeText={(value) =>
-                    setLines((current) => current.map((row, i) => (i === index ? { ...row, unit: value } : row)))
-                  }
+                  label="Unit price (C$)"
+                  value={line.unitPrice}
+                  keyboardType="decimal-pad"
+                  onChangeText={(value) => updateLine(index, { unitPrice: value })}
                 />
               </View>
             </View>
-            <Field
-              label="Unit price (C$)"
-              value={line.unitPrice}
-              keyboardType="decimal-pad"
-              onChangeText={(value) =>
-                setLines((current) => current.map((row, i) => (i === index ? { ...row, unitPrice: value } : row)))
-              }
-            />
-            <Text style={{ color: theme.text, fontWeight: '800' }}>
+            <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 16 }}>
               Line total {formatCad(lineTotalCents(parsed[index]?.quantity ?? 0, parsed[index]?.unitPriceCents ?? 0))}
             </Text>
             <SecondaryButton
@@ -155,9 +177,16 @@ export default function QuoteScreen() {
             />
           </Card>
         ))}
-        <SecondaryButton label="Add from price list" onPress={() => setShowPicker((value) => !value)} />
-        {showPicker
-          ? priceItems.map((item) => (
+        <PrimaryButton label="Add from price list" onPress={() => setShowPicker((value) => !value)} />
+        {showPicker ? (
+          <>
+            <Field
+              label="Search price list"
+              value={pickerQuery}
+              onChangeText={setPickerQuery}
+              placeholder="Labour, pot light, sod…"
+            />
+            {visibleItems.map((item) => (
               <Pressable key={item.id} onPress={() => addFromPriceItem(item)}>
                 <Card>
                   <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
@@ -166,21 +195,45 @@ export default function QuoteScreen() {
                   </Text>
                 </Card>
               </Pressable>
-            ))
-          : null}
+            ))}
+          </>
+        ) : null}
         <SecondaryButton label="Add custom line" onPress={addCustom} />
         <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: theme.text }}>Apply Ontario HST (13%)</Text>
-          <Switch value={hstEnabled} onValueChange={setHstEnabled} />
-        </View>
-        <Card>
-          <Text style={{ color: theme.text }}>Subtotal {formatCad(totals.subtotalCents)}</Text>
-          <Text style={{ color: theme.text }}>HST {formatCad(totals.hstCents)}</Text>
-          <Text style={{ color: theme.text, fontSize: 24, fontWeight: '800' }}>Total {formatCad(totals.totalCents)}</Text>
-        </Card>
-        <PrimaryButton label="Save quote" onPress={save} />
+        <ToggleRow
+          label="Apply Ontario HST (13%)"
+          hint="HST is calculated on the quote subtotal."
+          value={hstEnabled}
+          onValueChange={setHstEnabled}
+        />
       </ScrollView>
+      <View style={[styles.footer, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+          Subtotal {formatCad(totals.subtotalCents)} · HST {formatCad(totals.hstCents)}
+        </Text>
+        <Text style={{ color: theme.text, fontSize: 28, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Text>
+        <PrimaryButton label="Save quote" onPress={save} />
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  qtyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  stepper: {
+    width: 52,
+    height: 54,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 0,
+  },
+  stepperLabel: { fontSize: 28, fontWeight: '700', lineHeight: 30 },
+  footer: {
+    gap: 6,
+    borderTopWidth: 1.5,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+});

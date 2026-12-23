@@ -37,6 +37,14 @@ npm run web
 
 The app works immediately in **local mode**. You do not need Supabase credentials to create jobs, quotes, change orders, signatures, or PDFs.
 
+On the phone, use the bottom tabs:
+
+- **Jobs** — start a job, search existing jobs, and open the live running total
+- **Prices** — keep reusable trade rates
+- **Settings** — company details for PDFs, default HST, and optional cloud sync
+
+Each job hub shows the next action first: build the quote, get a change signed, or share the PDF.
+
 Useful checks:
 
 ```bash

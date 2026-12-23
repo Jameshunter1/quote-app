@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Field, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle } from '@/components/ui';
 import { addChangeOrderPhoto, createChangeOrder } from '@/db/repository';
 import { parseMoneyInput } from '@/domain/money';
 import { useAppState } from '@/store/AppState';
@@ -44,27 +44,45 @@ export default function NewChangeOrderScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
-        <Subtitle>Log the extra or credit with photos before asking the customer to sign.</Subtitle>
-        <Field label="Title" value={title} onChangeText={setTitle} />
-        <Field
-          label="Description"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          style={{ minHeight: 96, textAlignVertical: 'top' }}
-        />
-        <Field
-          label="Price difference before HST (C$, use - for a credit)"
-          value={delta}
-          onChangeText={setDelta}
-          keyboardType="numbers-and-punctuation"
-        />
-        <Text>If Ontario HST is on, 13% is added to this amount in the job running total.</Text>
-        <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
-        {error ? <Text style={{ color: '#991B1B', fontWeight: '700' }}>{error}</Text> : null}
-        <PrimaryButton label="Save draft change order" onPress={save} />
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <Subtitle>Write the extra or credit in plain language, then add photos before asking for a signature.</Subtitle>
+          <Field
+            label="What changed"
+            hint="Example: Extra pot lights in the kitchen"
+            value={title}
+            onChangeText={(value) => {
+              setTitle(value);
+              setError('');
+            }}
+          />
+          <Field
+            label="Details for the customer"
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            style={{ minHeight: 96, textAlignVertical: 'top' }}
+          />
+          <Field
+            label="Price difference before HST (C$)"
+            hint="Use a minus sign for a credit, such as -150."
+            value={delta}
+            onChangeText={(value) => {
+              setDelta(value);
+              setError('');
+            }}
+            keyboardType="numbers-and-punctuation"
+          />
+          <Card>
+            <Subtitle>
+              If Ontario HST is on, 13% is added to this amount in the job running total after the customer signs.
+            </Subtitle>
+          </Card>
+          <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
+          <ErrorText>{error}</ErrorText>
+          <PrimaryButton label="Save draft change order" onPress={save} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

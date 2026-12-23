@@ -1,9 +1,10 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
-import { Field, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, Title, ToggleRow } from '@/components/ui';
 import { getSettings, saveSettings } from '@/db/repository';
 import type { AppSettings } from '@/domain/types';
 import { isSupabaseConfigured } from '@/services/config';
@@ -60,43 +61,57 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
-        <SyncBadge />
-        <Subtitle>
-          {configured
-            ? 'Supabase is configured. Sign in to sync jobs, photos, quotes, and signed change orders.'
-            : 'No Supabase credentials yet. The app is fully usable in local mode.'}
-        </Subtitle>
-        <Field
-          label="Company name"
-          value={settings.companyName}
-          onChangeText={(companyName) => setSettings((current) => ({ ...current, companyName }))}
-        />
-        <Field
-          label="Contractor name"
-          value={settings.contractorName}
-          onChangeText={(contractorName) => setSettings((current) => ({ ...current, contractorName }))}
-        />
-        <Field
-          label="Contractor phone"
-          value={settings.contractorPhone}
-          onChangeText={(contractorPhone) => setSettings((current) => ({ ...current, contractorPhone }))}
-        />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: '700' }}>Default Ontario HST (13%)</Text>
-          <Switch
-            value={settings.defaultHstEnabled}
-            onValueChange={(defaultHstEnabled) => setSettings((current) => ({ ...current, defaultHstEnabled }))}
-          />
-        </View>
-        <PrimaryButton label="Save company details" onPress={save} />
-        <Field label="Sync email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-        <Field label="Sync password" value={password} onChangeText={setPassword} secureTextEntry />
-        <SecondaryButton label="Sign in / create sync account" onPress={signIn} />
-        <SecondaryButton label="Sync now" onPress={() => syncNow()} />
-        <SecondaryButton label="Sign out of sync" onPress={signOut} />
-      </ScrollView>
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
+        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <Title>Settings</Title>
+          <SyncBadge />
+          <Subtitle>
+            {configured
+              ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed change orders.'
+              : 'This phone is in local mode. Jobs, quotes, and signatures still work with no account.'}
+          </Subtitle>
+          <Card>
+            <Field
+              label="Company name"
+              hint="Shown at the top of quote and change-order PDFs."
+              value={settings.companyName}
+              onChangeText={(companyName) => setSettings((current) => ({ ...current, companyName }))}
+            />
+            <Field
+              label="Contractor name"
+              value={settings.contractorName}
+              onChangeText={(contractorName) => setSettings((current) => ({ ...current, contractorName }))}
+            />
+            <Field
+              label="Contractor phone"
+              value={settings.contractorPhone}
+              onChangeText={(contractorPhone) => setSettings((current) => ({ ...current, contractorPhone }))}
+            />
+            <ToggleRow
+              label="Default Ontario HST (13%)"
+              hint="New jobs start with this tax setting."
+              value={settings.defaultHstEnabled}
+              onValueChange={(defaultHstEnabled) => setSettings((current) => ({ ...current, defaultHstEnabled }))}
+            />
+            <PrimaryButton label="Save company details" onPress={save} />
+          </Card>
+          <Card>
+            <Field
+              label="Sync email"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+            />
+            <Field label="Sync password" value={password} onChangeText={setPassword} secureTextEntry />
+            <SecondaryButton label="Sign in or create sync account" onPress={signIn} />
+            <SecondaryButton label="Sync now" onPress={() => syncNow()} />
+            <SecondaryButton label="Sign out of sync" onPress={signOut} />
+          </Card>
+        </ScrollView>
+      </Screen>
+      <BottomNav />
+    </View>
   );
 }

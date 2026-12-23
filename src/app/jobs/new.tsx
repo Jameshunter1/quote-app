@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
-import { Field, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { ErrorText, Field, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
 import { useAppState } from '@/store/AppState';
 
@@ -38,20 +38,45 @@ export default function NewJobScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
-        <Subtitle>Works offline. The job stays on this phone until sync is available.</Subtitle>
-        <Field label="Client name" value={clientName} onChangeText={setClientName} autoCapitalize="words" />
-        <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
-        <Field label="Email" value={clientEmail} onChangeText={setClientEmail} keyboardType="email-address" autoCapitalize="none" />
-        <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
-        <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 96, textAlignVertical: 'top' }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontSize: 17, fontWeight: '700' }}>Apply Ontario HST (13%)</Text>
-          <Switch value={hstEnabled} onValueChange={setHstEnabled} />
-        </View>
-        {error ? <Text style={{ color: '#991B1B', fontWeight: '700' }}>{error}</Text> : null}
-        <PrimaryButton label="Save job" onPress={save} />
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <Subtitle>Only the customer name is required. You can add photos and the quote on the next screen.</Subtitle>
+          <Field
+            label="Customer name"
+            hint="This is the name that appears on the quote and PDF."
+            value={clientName}
+            onChangeText={(value) => {
+              setClientName(value);
+              setError('');
+            }}
+            autoCapitalize="words"
+          />
+          <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
+          <Field
+            label="Email"
+            value={clientEmail}
+            onChangeText={setClientEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
+          <Field
+            label="Job notes"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            style={{ minHeight: 96, textAlignVertical: 'top' }}
+          />
+          <ToggleRow
+            label="Apply Ontario HST (13%)"
+            hint="You can change this later on the quote."
+            value={hstEnabled}
+            onValueChange={setHstEnabled}
+          />
+          <ErrorText>{error}</ErrorText>
+          <PrimaryButton label="Save job and continue" onPress={save} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

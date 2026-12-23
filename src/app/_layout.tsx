@@ -3,48 +3,70 @@ import { SQLiteProvider } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Suspense, useEffect } from 'react';
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
+import { Colors } from '@/constants/theme';
 import { initializeDatabase } from '@/db/database';
 import { DATABASE_NAME } from '@/db/schema';
+import { useTheme } from '@/hooks/use-theme';
 import { AppStateProvider } from '@/store/AppState';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
-  const scheme = useColorScheme();
+function AppStack() {
+  const theme = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: theme.background },
+        headerTintColor: theme.text,
+        headerTitleStyle: { fontWeight: '800' },
+        headerShadowVisible: false,
+        headerBackTitle: 'Back',
+        contentStyle: { backgroundColor: theme.background },
+      }}>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="price-list" options={{ headerShown: false }} />
+      <Stack.Screen name="settings" options={{ headerShown: false }} />
+      <Stack.Screen name="jobs/new" options={{ title: 'New job' }} />
+      <Stack.Screen name="jobs/[id]/index" options={{ title: 'Job' }} />
+      <Stack.Screen name="jobs/[id]/edit" options={{ title: 'Edit job' }} />
+      <Stack.Screen name="jobs/[id]/quote" options={{ title: 'Quote' }} />
+      <Stack.Screen name="jobs/[id]/ai-draft" options={{ title: 'Quote draft' }} />
+      <Stack.Screen name="jobs/[id]/change/new" options={{ title: 'Change order' }} />
+      <Stack.Screen name="jobs/[id]/change/[changeId]" options={{ title: 'Change order' }} />
+      <Stack.Screen name="jobs/[id]/sign/[changeId]" options={{ title: 'Customer signature' }} />
+    </Stack>
+  );
+}
 
+export default function RootLayout() {
   useEffect(() => {
     SplashScreen.hideAsync();
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+    const style = document.createElement('style');
+    style.setAttribute('data-siteproof-focus', 'true');
+    style.textContent =
+      'input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }';
+    document.head.appendChild(style);
+    return () => {
+      style.remove();
+    };
   }, []);
 
   return (
     <Suspense
       fallback={
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.light.background }}>
+          <ActivityIndicator color={Colors.light.accent} />
         </View>
       }>
       <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
         <AppStateProvider>
-          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              headerTitleStyle: { fontWeight: '800' },
-              headerBackTitle: 'Back',
-            }}>
-            <Stack.Screen name="index" options={{ title: 'Jobs' }} />
-            <Stack.Screen name="jobs/new" options={{ title: 'New job' }} />
-            <Stack.Screen name="jobs/[id]/index" options={{ title: 'Job' }} />
-            <Stack.Screen name="jobs/[id]/edit" options={{ title: 'Edit job' }} />
-            <Stack.Screen name="jobs/[id]/quote" options={{ title: 'Quote' }} />
-            <Stack.Screen name="jobs/[id]/ai-draft" options={{ title: 'AI quote draft' }} />
-            <Stack.Screen name="jobs/[id]/change/new" options={{ title: 'Change order' }} />
-            <Stack.Screen name="jobs/[id]/change/[changeId]" options={{ title: 'Change order' }} />
-            <Stack.Screen name="jobs/[id]/sign/[changeId]" options={{ title: 'Customer signature' }} />
-            <Stack.Screen name="price-list" options={{ title: 'Price list' }} />
-            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          </Stack>
+          <StatusBar style="dark" />
+          <AppStack />
         </AppStateProvider>
       </SQLiteProvider>
     </Suspense>

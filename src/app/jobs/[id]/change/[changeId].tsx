@@ -5,7 +5,7 @@ import { ScrollView, Text } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
   getChangeOrder,
@@ -97,13 +97,18 @@ export default function ChangeOrderDetailScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
-        <Subtitle>{locked ? 'Signed and locked. This proof record cannot be edited.' : 'Draft — still editable until signed.'}</Subtitle>
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <Pill label={locked ? 'Signed and locked' : 'Draft'} tone={locked ? 'success' : 'warning'} />
+        <Subtitle>
+          {locked
+            ? 'This proof record cannot be edited. Share the PDF if the customer wants a copy.'
+            : 'Review the draft, then hand the phone to the customer for a signature.'}
+        </Subtitle>
         {locked ? (
           <Card>
             <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
             <Text style={{ color: theme.text }}>{order.description}</Text>
-            <Text style={{ color: theme.text, fontWeight: '800' }}>{formatCad(order.priceDeltaCents)} before HST</Text>
+            <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 20 }}>{formatCad(order.priceDeltaCents)} before HST</Text>
             <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
             <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
             <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
@@ -113,10 +118,21 @@ export default function ChangeOrderDetailScreen() {
           </Card>
         ) : (
           <>
-            <Field label="Title" value={title} onChangeText={setTitle} />
-            <Field label="Description" value={description} onChangeText={setDescription} multiline style={{ minHeight: 96 }} />
-            <Field label="Price difference before HST (C$)" value={delta} onChangeText={setDelta} keyboardType="numbers-and-punctuation" />
-            <Text style={{ color: theme.textSecondary }}>If Ontario HST is on, 13% is added to this amount in the job running total.</Text>
+            <Field label="What changed" value={title} onChangeText={setTitle} />
+            <Field
+              label="Details for the customer"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              style={{ minHeight: 96 }}
+            />
+            <Field
+              label="Price difference before HST (C$)"
+              hint="Use a minus sign for a credit."
+              value={delta}
+              onChangeText={setDelta}
+              keyboardType="numbers-and-punctuation"
+            />
             <PrimaryButton label="Save draft" onPress={save} />
             <PrimaryButton label="Get customer signature" onPress={() => router.push(`/jobs/${id}/sign/${order.id}`)} />
           </>

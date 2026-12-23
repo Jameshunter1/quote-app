@@ -1,10 +1,11 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
-import { Card, PrimaryButton, Screen, Subtitle, Title } from '@/components/ui';
+import { Card, Field, Pill, PrimaryButton, Screen, Subtitle, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { getJobRunningTotalCents, listJobs } from '@/db/repository';
 import { formatCad } from '@/domain/money';
@@ -18,6 +19,7 @@ export default function JobsScreen() {
   const { revision } = useAppState();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -31,48 +33,76 @@ export default function JobsScreen() {
     })();
   }, [db, revision]);
 
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) {
+      return jobs;
+    }
+    return jobs.filter((job) =>
+      [job.clientName, job.siteAddress, job.clientPhone].some((value) => value.toLowerCase().includes(needle)),
+    );
+  }, [jobs, query]);
+
   return (
-    <Screen>
-      <View style={styles.header}>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Title>SiteProof</Title>
-          <Subtitle>Quote it on site. Sign the change on the spot.</Subtitle>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
+        <View style={styles.header}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={[styles.brand, { color: theme.accent }]}>SITEPROOF</Text>
+            <Title>Jobs</Title>
+            <Subtitle>Quote on site. Sign the change before you leave.</Subtitle>
+          </View>
+          <SyncBadge />
         </View>
-        <SyncBadge />
-      </View>
-      <PrimaryButton label="New job" onPress={() => router.push('/jobs/new')} />
-      <View style={styles.links}>
-        <Link href="/price-list" style={[styles.link, { color: theme.text }]}>
-          Price list
-        </Link>
-        <Link href="/settings" style={[styles.link, { color: theme.text }]}>
-          Settings
-        </Link>
-      </View>
-      <FlatList
-        data={jobs}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ gap: Spacing.two, paddingBottom: 40 }}
-        ListEmptyComponent={<Subtitle>No jobs yet. Create one on site, even with no signal.</Subtitle>}
-        renderItem={({ item }) => (
-          <Pressable onPress={() => router.push(`/jobs/${item.id}`)}>
+        <PrimaryButton label="Start a new job" onPress={() => router.push('/jobs/new')} />
+        <Field
+          label="Find a job"
+          placeholder="Client, address, or phone"
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+        />
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.id}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ gap: Spacing.two, paddingBottom: 24 }}
+          ListEmptyComponent={
             <Card>
-              <Text style={[styles.jobName, { color: theme.text }]}>{item.clientName}</Text>
-              <Text style={{ color: theme.textSecondary, fontSize: 16 }}>{item.siteAddress || 'No site address'}</Text>
-              <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>
-                Running total {formatCad(totals[item.id] ?? 0)}
+              <Text style={[styles.jobName, { color: theme.text }]}>
+                {jobs.length === 0 ? 'No jobs yet' : 'No matching jobs'}
               </Text>
+              <Subtitle>
+                {jobs.length === 0
+                  ? 'Create the first job on site. It stays on this phone even with no signal.'
+                  : 'Try the client name, street, or phone number.'}
+              </Subtitle>
             </Card>
-          </Pressable>
-        )}
-      />
-    </Screen>
+          }
+          renderItem={({ item }) => (
+            <Pressable onPress={() => router.push(`/jobs/${item.id}`)}>
+              <Card>
+                <View style={styles.cardTop}>
+                  <Text style={[styles.jobName, { color: theme.text, flex: 1 }]}>{item.clientName}</Text>
+                  <Pill label={item.hstEnabled ? 'HST on' : 'No HST'} tone={item.hstEnabled ? 'success' : 'neutral'} />
+                </View>
+                <Text style={{ color: theme.textSecondary, fontSize: 16 }}>{item.siteAddress || 'No site address yet'}</Text>
+                <Text style={{ color: theme.ink, fontSize: 20, fontWeight: '800' }}>
+                  {formatCad(totals[item.id] ?? 0)}
+                </Text>
+              </Card>
+            </Pressable>
+          )}
+        />
+      </Screen>
+      <BottomNav />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  links: { flexDirection: 'row', gap: 16 },
-  link: { fontSize: 17, fontWeight: '800', textDecorationLine: 'underline' },
+  brand: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   jobName: { fontSize: 20, fontWeight: '800' },
 });

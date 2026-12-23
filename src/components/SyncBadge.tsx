@@ -10,27 +10,39 @@ export function SyncBadge() {
     syncStatus === 'Offline' ? theme.offline : syncStatus === 'Pending Sync' ? theme.pending : theme.synced;
 
   return (
-    <View style={[styles.badge, { borderColor: color }]}>
-      <Text style={[styles.label, { color }]}>{syncStatus}</Text>
-      {localMode ? <Text style={[styles.caption, { color: theme.textSecondary }]}>Local mode</Text> : null}
+    <View style={[styles.badge, { backgroundColor: theme.chip }]}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <View>
+        <Text style={[styles.label, { color }]}>{syncStatus}</Text>
+        <Text style={[styles.caption, { color: theme.textSecondary }]}>
+          {localMode ? 'Saved on this phone' : 'Cloud sync on'}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   badge: {
-    borderWidth: 2,
-    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 16,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
     alignSelf: 'flex-start',
   },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
   },
   caption: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
   },
 });

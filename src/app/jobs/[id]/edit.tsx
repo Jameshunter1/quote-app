@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
-import { Field, PrimaryButton, Screen } from '@/components/ui';
+import { ErrorText, Field, PrimaryButton, Screen, ToggleRow } from '@/components/ui';
 import { getJob, updateJob } from '@/db/repository';
-import { notice } from '@/services/notice';
 import { useAppState } from '@/store/AppState';
 
 export default function EditJobScreen() {
@@ -18,6 +17,7 @@ export default function EditJobScreen() {
   const [siteAddress, setSiteAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [hstEnabled, setHstEnabled] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -34,7 +34,7 @@ export default function EditJobScreen() {
 
   async function save() {
     if (!id || !clientName.trim()) {
-      notice('Client name required');
+      setError('Enter the customer name before saving.');
       return;
     }
     await updateJob(db, id, {
@@ -51,18 +51,36 @@ export default function EditJobScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }}>
-        <Field label="Client name" value={clientName} onChangeText={setClientName} />
-        <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
-        <Field label="Email" value={clientEmail} onChangeText={setClientEmail} autoCapitalize="none" />
-        <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
-        <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 96, textAlignVertical: 'top' }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontSize: 17, fontWeight: '700' }}>Apply Ontario HST (13%)</Text>
-          <Switch value={hstEnabled} onValueChange={setHstEnabled} />
-        </View>
-        <PrimaryButton label="Save changes" onPress={save} />
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <Field
+            label="Customer name"
+            value={clientName}
+            onChangeText={(value) => {
+              setClientName(value);
+              setError('');
+            }}
+          />
+          <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
+          <Field label="Email" value={clientEmail} onChangeText={setClientEmail} autoCapitalize="none" />
+          <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
+          <Field
+            label="Job notes"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            style={{ minHeight: 96, textAlignVertical: 'top' }}
+          />
+          <ToggleRow
+            label="Apply Ontario HST (13%)"
+            hint="This default is used when you build the quote."
+            value={hstEnabled}
+            onValueChange={setHstEnabled}
+          />
+          <ErrorText>{error}</ErrorText>
+          <PrimaryButton label="Save changes" onPress={save} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
