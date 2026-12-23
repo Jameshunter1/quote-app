@@ -1,0 +1,116 @@
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useState } from 'react';
+import { ScrollView, Text } from 'react-native';
+
+import { PhotoStrip } from '@/components/PhotoStrip';
+import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { getJob, listPriceItems, saveQuote } from '@/db/repository';
+import { formatCad } from '@/domain/money';
+import type { QuoteDraft } from '@/domain/types';
+import { quoteDraftService } from '@/services/aiDraft';
+import { readSyncEnvironment } from '@/services/syncEngine';
+import { useAppState } from '@/store/AppState';
+import { useTheme } from '@/hooks/use-theme';
+
+export default function AiDraftScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const db = useSQLiteContext();
+  const theme = useTheme();
+  const { refresh } = useAppState();
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, directory: 'document' });
+  const recorderState = useAudioRecorderState(recorder);
+  const [notes, setNotes] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [voiceUri, setVoiceUri] = useState<string | null>(null);
+  const [draft, setDraft] = useState<QuoteDraft | null>(null);
+
+  useEffect(() => {
+    AudioModule.requestRecordingPermissionsAsync();
+    setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+  }, []);
+
+  async function toggleRecord() {
+    if (recorderState.isRecording) {
+      await recorder.stop();
+      setVoiceUri(recorder.uri ?? null);
+      return;
+    }
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+  }
+
+  async function generate() {
+    const env = await readSyncEnvironment();
+    const priceItems = await listPriceItems(db);
+    const next = await quoteDraftService.generateDraft({
+      notes,
+      photoCount: photos.length,
+      voiceNoteUri: voiceUri,
+      priceItems,
+      isOnline: env.isOnline,
+    });
+    setDraft(next);
+  }
+
+  async function applyDraft() {
+    if (!id || !draft) return;
+    const job = await getJob(db, id);
+    await saveQuote(
+      db,
+      id,
+      job?.hstEnabled ?? true,
+      draft.notes,
+      draft.lines.map((line, index) => ({
+        priceItemId: null,
+        name: line.name,
+        unit: line.unit,
+        quantity: line.quantity,
+        unitPriceCents: line.unitPriceCents,
+        sortOrder: index,
+      })),
+    );
+    refresh();
+    router.replace(`/jobs/${id}/quote`);
+  }
+
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
+        <Subtitle>
+          Capture a voice note and photos. If you are offline or no AI endpoint is configured, SiteProof builds an editable
+          local draft from your notes and price list.
+        </Subtitle>
+        <Field
+          label="Typed notes (optional backup for the voice note)"
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          style={{ minHeight: 96, textAlignVertical: 'top' }}
+        />
+        <SecondaryButton
+          label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
+          onPress={toggleRecord}
+        />
+        {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
+        <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
+        <PrimaryButton label="Generate editable draft" onPress={generate} />
+        {draft ? (
+          <Card>
+            <Text style={{ color: theme.text, fontWeight: '800' }}>
+              {draft.source === 'local-fallback' ? 'Local fallback draft' : 'AI draft'}
+            </Text>
+            <Text style={{ color: theme.textSecondary }}>{draft.transcript}</Text>
+            {draft.lines.map((line) => (
+              <Text key={`${line.name}-${line.unit}`} style={{ color: theme.text }}>
+                {line.quantity} {line.unit} · {line.name} · {formatCad(line.unitPriceCents)}
+              </Text>
+            ))}
+            <PrimaryButton label="Edit as quote" onPress={applyDraft} />
+          </Card>
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}
