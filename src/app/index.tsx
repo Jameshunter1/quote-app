@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
+import { FadeSlideIn, PressScale } from '@/components/motion';
 import { Card, Field, Pill, PrimaryButton, Screen, Subtitle, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { getJobRunningTotalCents, listJobs } from '@/db/repository';
@@ -79,19 +80,21 @@ export default function JobsScreen() {
               </Subtitle>
             </Card>
           }
-          renderItem={({ item }) => (
-            <Pressable onPress={() => router.push(`/jobs/${item.id}`)}>
-              <Card>
-                <View style={styles.cardTop}>
-                  <Text style={[styles.jobName, { color: theme.text, flex: 1 }]}>{item.clientName}</Text>
-                  <Pill label={item.hstEnabled ? 'HST on' : 'No HST'} tone={item.hstEnabled ? 'success' : 'neutral'} />
-                </View>
-                <Text style={{ color: theme.textSecondary, fontSize: 16 }}>{item.siteAddress || 'No site address yet'}</Text>
-                <Text style={{ color: theme.ink, fontSize: 20, fontWeight: '800' }}>
-                  {formatCad(totals[item.id] ?? 0)}
-                </Text>
-              </Card>
-            </Pressable>
+          renderItem={({ item, index }) => (
+            <FadeSlideIn index={index}>
+              <PressScale onPress={() => router.push(`/jobs/${item.id}`)}>
+                <Card>
+                  <View style={styles.cardTop}>
+                    <Text style={[styles.jobName, { color: theme.text, flex: 1 }]}>{item.clientName}</Text>
+                    <Pill label={item.hstEnabled ? 'HST on' : 'No HST'} tone={item.hstEnabled ? 'success' : 'neutral'} />
+                  </View>
+                  <Text style={{ color: theme.textSecondary, fontSize: 16 }}>{item.siteAddress || 'No site address yet'}</Text>
+                  <Text style={{ color: theme.ink, fontSize: 20, fontWeight: '800' }}>
+                    {formatCad(totals[item.id] ?? 0)}
+                  </Text>
+                </Card>
+              </PressScale>
+            </FadeSlideIn>
           )}
         />
       </Screen>

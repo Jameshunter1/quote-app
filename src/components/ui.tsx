@@ -1,6 +1,6 @@
-import { type ReactNode, useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Switch,
   Text,
@@ -9,10 +9,13 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { Spacing, TouchTarget } from '@/constants/theme';
+import { PressScale } from '@/components/motion';
+import { Motion, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useReducedMotion } from '@/motion/useReducedMotion';
 
 export function Screen({
   children,
@@ -27,11 +30,13 @@ export function Screen({
 }) {
   const theme = useTheme();
   return (
-    <SafeAreaView
-      edges={edges}
-      style={[styles.screen, { backgroundColor: theme.background, paddingHorizontal: padded ? Spacing.three : 0 }, style]}>
-      {children}
-    </SafeAreaView>
+    <LinearGradient colors={[theme.background, theme.backgroundAlt]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
+      <SafeAreaView
+        edges={edges}
+        style={[styles.screen, { paddingHorizontal: padded ? Spacing.three : 0 }, style]}>
+        {children}
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
@@ -84,6 +89,10 @@ export function Field({
             borderColor: focused ? theme.accent : theme.border,
             backgroundColor: theme.backgroundElement,
             outlineWidth: 0,
+            shadowColor: focused ? theme.accent : theme.shadow,
+            shadowOpacity: focused ? 0.16 : 0.04,
+            shadowRadius: focused ? 10 : 6,
+            shadowOffset: { width: 0, height: 4 },
           },
           props.style,
         ]}
@@ -103,16 +112,15 @@ export function PrimaryButton({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: theme.accent, opacity: disabled ? 0.5 : pressed ? 0.88 : 1 },
-      ]}>
-      <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
-    </Pressable>
+    <PressScale accessibilityRole="button" onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1 }}>
+      <LinearGradient
+        colors={[theme.accent, theme.accentDeep]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.button}>
+        <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+      </LinearGradient>
+    </PressScale>
   );
 }
 
@@ -127,28 +135,37 @@ export function SecondaryButton({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         styles.secondary,
         {
           borderColor: theme.border,
           backgroundColor: theme.backgroundElement,
-          opacity: disabled ? 0.5 : pressed ? 0.88 : 1,
+          opacity: disabled ? 0.5 : 1,
         },
       ]}>
       <Text style={[styles.buttonLabel, { color: theme.text }]}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.backgroundElement,
+          borderColor: theme.border,
+          shadowColor: theme.shadow,
+        },
+        style,
+      ]}>
       {children}
     </View>
   );
@@ -159,11 +176,21 @@ export function Pill({
   tone = 'neutral',
 }: {
   label: string;
-  tone?: 'neutral' | 'success' | 'warning' | 'danger';
+  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'quote' | 'locked';
 }) {
   const theme = useTheme();
   const color =
-    tone === 'success' ? theme.success : tone === 'warning' ? theme.warning : tone === 'danger' ? theme.danger : theme.ink;
+    tone === 'success'
+      ? theme.success
+      : tone === 'warning'
+        ? theme.warning
+        : tone === 'danger'
+          ? theme.danger
+          : tone === 'quote'
+            ? theme.quote
+            : tone === 'locked'
+              ? theme.locked
+              : theme.ink;
   return (
     <View style={[styles.pill, { backgroundColor: theme.chip }]}>
       <Text style={[styles.pillLabel, { color }]}>{label}</Text>
@@ -196,13 +223,37 @@ export function ToggleRow({
   onValueChange: (value: boolean) => void;
 }) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const glow = useSharedValue(value ? 1 : 0);
+
+  useEffect(() => {
+    glow.set(withTiming(value ? 1 : 0, { duration: reduced ? 0 : Motion.base }));
+  }, [glow, reduced, value]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    borderColor: glow.value > 0.5 ? theme.accent : theme.border,
+    backgroundColor: glow.value > 0.5 ? theme.accentSoft : theme.backgroundElement,
+  }));
+
   return (
-    <View style={[styles.toggle, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+    <Animated.View style={[styles.toggle, animatedStyle]}>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
         {hint ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
       </View>
       <Switch value={value} onValueChange={onValueChange} />
+    </Animated.View>
+  );
+}
+
+export function StatusBanner({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  if (!children) {
+    return null;
+  }
+  return (
+    <View style={[styles.banner, { backgroundColor: theme.ink }]}>
+      <Text style={styles.bannerText}>{children}</Text>
     </View>
   );
 }
@@ -217,7 +268,7 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
     fontWeight: '800',
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 16,
@@ -232,7 +283,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontSize: 13,
     fontWeight: '800',
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   field: {
@@ -268,10 +319,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   card: {
-    borderWidth: 1.5,
-    borderRadius: 18,
+    borderWidth: 1,
+    borderRadius: 20,
     padding: Spacing.three,
     gap: Spacing.two,
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
   },
   pill: {
     alignSelf: 'flex-start',
@@ -301,5 +356,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  banner: {
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  bannerText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

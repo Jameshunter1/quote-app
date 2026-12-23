@@ -1,14 +1,27 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { BottomSheet } from '@/components/BottomSheet';
+import { ExportSheet } from '@/components/ExportSheet';
+import { AnimatedMoney, FadeSlideIn, PressScale } from '@/components/motion';
 import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, ToggleRow } from '@/components/ui';
-import { getJob, getQuoteForJob, listPriceItems, listQuoteLines, saveQuote } from '@/db/repository';
+import {
+  getJob,
+  getQuoteForJob,
+  getSettings,
+  listChangeOrders,
+  listJobPhotos,
+  listPriceItems,
+  listQuoteLines,
+  saveQuote,
+} from '@/db/repository';
 import { formatCad, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
 import { quoteTotals } from '@/domain/quoteMath';
-import type { PriceItem } from '@/domain/types';
+import type { AppSettings, ChangeOrder, Job, JobPhoto, PriceItem, Quote } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
+import { quoteExportActions } from '@/services/exportActions';
 import { useAppState } from '@/store/AppState';
 
 interface DraftLine {
@@ -25,23 +38,35 @@ export default function QuoteScreen() {
   const db = useSQLiteContext();
   const theme = useTheme();
   const { refresh } = useAppState();
+  const [job, setJob] = useState<Job | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [photos, setPhotos] = useState<JobPhoto[]>([]);
+  const [orders, setOrders] = useState<ChangeOrder[]>([]);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [hstEnabled, setHstEnabled] = useState(true);
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [priceItems, setPriceItems] = useState<PriceItem[]>([]);
   const [showPicker, setShowPicker] = useState(false);
+  const [showExport, setShowExport] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
+  const [status, setStatus] = useState('');
 
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const job = await getJob(db, id);
-      const quote = await getQuoteForJob(db, id);
+      const nextJob = await getJob(db, id);
+      const nextQuote = await getQuoteForJob(db, id);
+      setJob(nextJob);
+      setQuote(nextQuote);
+      setPhotos(await listJobPhotos(db, id));
+      setOrders(await listChangeOrders(db, id));
+      setSettings(await getSettings(db));
       setPriceItems(await listPriceItems(db));
-      setHstEnabled(quote?.hstEnabled ?? job?.hstEnabled ?? true);
-      setNotes(quote?.notes ?? '');
-      if (quote) {
-        const saved = await listQuoteLines(db, quote.id);
+      setHstEnabled(nextQuote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
+      setNotes(nextQuote?.notes ?? '');
+      if (nextQuote) {
+        const saved = await listQuoteLines(db, nextQuote.id);
         setLines(
           saved.map((line) => ({
             key: line.id,
@@ -103,8 +128,8 @@ export default function QuoteScreen() {
     setPickerQuery('');
   }
 
-  async function save() {
-    if (!id) return;
+  async function persistQuote() {
+    if (!id) return null;
     const prepared = lines
       .filter((line) => line.name.trim())
       .map((line, index) => ({
@@ -115,15 +140,56 @@ export default function QuoteScreen() {
         unitPriceCents: parseMoneyInput(line.unitPrice) ?? 0,
         sortOrder: index,
       }));
-    await saveQuote(db, id, hstEnabled, notes, prepared);
+    const saved = await saveQuote(db, id, hstEnabled, notes, prepared);
+    setQuote(saved.quote);
     refresh();
-    router.back();
+    return saved;
   }
 
+  async function save() {
+    const saved = await persistQuote();
+    if (saved) {
+      setStatus('Quote saved on this phone.');
+    }
+  }
+
+  async function openExport() {
+    const saved = await persistQuote();
+    if (!saved || !job || !settings) {
+      setStatus('Save at least one named line before exporting.');
+      return;
+    }
+    setShowExport(true);
+  }
+
+  const exportInput =
+    job && quote && settings
+      ? {
+          job,
+          quote: { ...quote, hstEnabled, notes },
+          lines: lines
+            .filter((line) => line.name.trim())
+            .map((line, index) => ({
+              id: line.key,
+              quoteId: quote.id,
+              priceItemId: line.priceItemId,
+              name: line.name.trim(),
+              unit: line.unit.trim() || 'each',
+              quantity: parseQuantityInput(line.quantity) ?? 0,
+              unitPriceCents: parseMoneyInput(line.unitPrice) ?? 0,
+              sortOrder: index,
+            })),
+          photos,
+          settings,
+          changeOrders: orders,
+        }
+      : null;
+
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        <Subtitle>Add saved rates or a custom line. The total updates as you type.</Subtitle>
+    <Screen style={{ paddingBottom: 0 }}>
+      <View style={{ flex: 1, minHeight: 0 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+        <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
         {lines.length === 0 ? (
           <Card>
             <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>No lines yet</Text>
@@ -131,73 +197,55 @@ export default function QuoteScreen() {
           </Card>
         ) : null}
         {lines.map((line, index) => (
-          <Card key={line.key}>
-            <Field label="Item" value={line.name} onChangeText={(value) => updateLine(index, { name: value })} />
-            <View style={styles.qtyRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => bumpQuantity(index, -1)}
-                style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
-                <Text style={[styles.stepperLabel, { color: theme.text }]}>−</Text>
-              </Pressable>
-              <View style={{ flex: 1 }}>
-                <Field
-                  label="Qty"
-                  value={line.quantity}
-                  keyboardType="decimal-pad"
-                  onChangeText={(value) => updateLine(index, { quantity: value })}
-                />
+          <FadeSlideIn key={line.key} index={index}>
+            <Card>
+              <Field label="Item" value={line.name} onChangeText={(value) => updateLine(index, { name: value })} />
+              <View style={styles.qtyRow}>
+                <PressScale
+                  accessibilityRole="button"
+                  onPress={() => bumpQuantity(index, -1)}
+                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
+                  <Text style={[styles.stepperLabel, { color: theme.text }]}>−</Text>
+                </PressScale>
+                <View style={{ flex: 1 }}>
+                  <Field
+                    label="Qty"
+                    value={line.quantity}
+                    keyboardType="decimal-pad"
+                    onChangeText={(value) => updateLine(index, { quantity: value })}
+                  />
+                </View>
+                <PressScale
+                  accessibilityRole="button"
+                  onPress={() => bumpQuantity(index, 1)}
+                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
+                  <Text style={[styles.stepperLabel, { color: theme.text }]}>+</Text>
+                </PressScale>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => bumpQuantity(index, 1)}
-                style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
-                <Text style={[styles.stepperLabel, { color: theme.text }]}>+</Text>
-              </Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Field label="Unit" value={line.unit} onChangeText={(value) => updateLine(index, { unit: value })} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Unit" value={line.unit} onChangeText={(value) => updateLine(index, { unit: value })} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field
+                    label="Unit price (C$)"
+                    value={line.unitPrice}
+                    keyboardType="decimal-pad"
+                    onChangeText={(value) => updateLine(index, { unitPrice: value })}
+                  />
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Field
-                  label="Unit price (C$)"
-                  value={line.unitPrice}
-                  keyboardType="decimal-pad"
-                  onChangeText={(value) => updateLine(index, { unitPrice: value })}
-                />
-              </View>
-            </View>
-            <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 16 }}>
-              Line total {formatCad(lineTotalCents(parsed[index]?.quantity ?? 0, parsed[index]?.unitPriceCents ?? 0))}
-            </Text>
-            <SecondaryButton
-              label="Remove line"
-              onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
-            />
-          </Card>
+              <Text style={{ color: theme.quote, fontWeight: '800', fontSize: 16 }}>
+                Line total {formatCad(lineTotalCents(parsed[index]?.quantity ?? 0, parsed[index]?.unitPriceCents ?? 0))}
+              </Text>
+              <SecondaryButton
+                label="Remove line"
+                onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
+              />
+            </Card>
+          </FadeSlideIn>
         ))}
-        <PrimaryButton label="Add from price list" onPress={() => setShowPicker((value) => !value)} />
-        {showPicker ? (
-          <>
-            <Field
-              label="Search price list"
-              value={pickerQuery}
-              onChangeText={setPickerQuery}
-              placeholder="Labour, pot light, sod…"
-            />
-            {visibleItems.map((item) => (
-              <Pressable key={item.id} onPress={() => addFromPriceItem(item)}>
-                <Card>
-                  <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
-                  <Text style={{ color: theme.textSecondary }}>
-                    {item.category} · {formatCad(item.defaultRateCents)} / {item.unit}
-                  </Text>
-                </Card>
-              </Pressable>
-            ))}
-          </>
-        ) : null}
+        <PrimaryButton label="Add from price list" onPress={() => setShowPicker(true)} />
         <SecondaryButton label="Add custom line" onPress={addCustom} />
         <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
         <ToggleRow
@@ -211,8 +259,41 @@ export default function QuoteScreen() {
         <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
           Subtotal {formatCad(totals.subtotalCents)} · HST {formatCad(totals.hstCents)}
         </Text>
-        <Text style={{ color: theme.text, fontSize: 28, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Text>
+        <AnimatedMoney value={formatCad(totals.totalCents)} style={{ color: theme.ink, fontSize: 26, fontWeight: '800' }} />
+        {status ? <Text style={{ color: theme.ink, fontWeight: '800' }}>{status}</Text> : null}
         <PrimaryButton label="Save quote" onPress={save} />
+        <SecondaryButton label="Save & Export" onPress={openExport} />
+      </View>
+      <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
+        <Field
+          label="Search price list"
+          value={pickerQuery}
+          onChangeText={setPickerQuery}
+          placeholder="Labour, pot light, sod…"
+        />
+        <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+          {visibleItems.map((item, index) => (
+            <FadeSlideIn key={item.id} index={index}>
+              <PressScale onPress={() => addFromPriceItem(item)}>
+                <Card>
+                  <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
+                  <Text style={{ color: theme.textSecondary }}>
+                    {item.category} · {formatCad(item.defaultRateCents)} / {item.unit}
+                  </Text>
+                </Card>
+              </PressScale>
+            </FadeSlideIn>
+          ))}
+        </ScrollView>
+      </BottomSheet>
+      {exportInput ? (
+        <ExportSheet
+          visible={showExport}
+          title="Save & Export quote"
+          onClose={() => setShowExport(false)}
+          actions={quoteExportActions(exportInput)}
+        />
+      ) : null}
       </View>
     </Screen>
   );
@@ -227,13 +308,18 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 0,
   },
   stepperLabel: { fontSize: 28, fontWeight: '700', lineHeight: 30 },
   footer: {
-    gap: 6,
-    borderTopWidth: 1.5,
-    paddingTop: 12,
-    paddingBottom: 8,
+    gap: 8,
+    borderTopWidth: 1,
+    borderRadius: 18,
+    padding: 12,
+    marginBottom: 8,
+    flexShrink: 0,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });

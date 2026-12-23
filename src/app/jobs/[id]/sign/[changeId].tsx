@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
+import { FadeSlideIn } from '@/components/motion';
 import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle } from '@/components/ui';
 import { buildSignatureCapture, signAndLockChangeOrder } from '@/db/repository';
 import { useAppState } from '@/store/AppState';
@@ -35,9 +36,11 @@ export default function SignChangeOrderScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Card>
-          <Subtitle>Hand the phone to the customer. After they sign, this change order locks and cannot be edited.</Subtitle>
-        </Card>
+        <FadeSlideIn>
+          <Card>
+            <Subtitle>Hand the phone to the customer. After they sign, this change order locks and cannot be edited.</Subtitle>
+          </Card>
+        </FadeSlideIn>
         <Field
           label="Customer name"
           value={customerName}
@@ -47,6 +50,7 @@ export default function SignChangeOrderScreen() {
           }}
           autoCapitalize="words"
         />
+        <FadeSlideIn index={1}>
         <SignaturePad
           onChange={(svg, ink) => {
             setSignatureSvg(svg);
@@ -56,6 +60,7 @@ export default function SignChangeOrderScreen() {
             }
           }}
         />
+        </FadeSlideIn>
         <ErrorText>{error}</ErrorText>
         <PrimaryButton label="Approve and lock" onPress={sign} />
       </ScrollView>

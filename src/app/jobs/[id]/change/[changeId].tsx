@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
+import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
+import { FadeSlideIn } from '@/components/motion';
 import { Card, Field, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
@@ -19,10 +21,10 @@ import {
 } from '@/db/repository';
 import { ChangeOrderLockedError } from '@/domain/changeOrder';
 import { formatCad, parseMoneyInput } from '@/domain/money';
-import type { ChangeOrder, ChangeOrderPhoto } from '@/domain/types';
+import type { AppSettings, ChangeOrder, ChangeOrderPhoto, Job, Quote, QuoteLineItem } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
+import { changeOrderExportActions } from '@/services/exportActions';
 import { notice } from '@/services/notice';
-import { buildChangeOrderHtml, sharePdf } from '@/services/pdf';
 import { useAppState } from '@/store/AppState';
 
 export default function ChangeOrderDetailScreen() {
@@ -32,15 +34,27 @@ export default function ChangeOrderDetailScreen() {
   const { revision, refresh } = useAppState();
   const [order, setOrder] = useState<ChangeOrder | null>(null);
   const [photos, setPhotos] = useState<ChangeOrderPhoto[]>([]);
+  const [job, setJob] = useState<Job | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [lines, setLines] = useState<QuoteLineItem[]>([]);
+  const [orders, setOrders] = useState<ChangeOrder[]>([]);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [delta, setDelta] = useState('');
+  const [showExport, setShowExport] = useState(false);
 
   useEffect(() => {
-    if (!changeId) return;
+    if (!changeId || !id) return;
     (async () => {
       const next = await getChangeOrder(db, changeId);
       setOrder(next);
+      setJob(await getJob(db, id));
+      const nextQuote = await getQuoteForJob(db, id);
+      setQuote(nextQuote);
+      setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
+      setOrders(await listChangeOrders(db, id));
+      setSettings(await getSettings(db));
       if (next) {
         setTitle(next.title);
         setDescription(next.description);
@@ -48,7 +62,7 @@ export default function ChangeOrderDetailScreen() {
         setPhotos(await listChangeOrderPhotos(db, next.id));
       }
     })();
-  }, [changeId, db, revision]);
+  }, [changeId, db, id, revision]);
 
   if (!order || !id) {
     return (
@@ -76,46 +90,29 @@ export default function ChangeOrderDetailScreen() {
     }
   }
 
-  async function share() {
-    const job = await getJob(db, id);
-    if (!job || !order) return;
-    const quote = await getQuoteForJob(db, id);
-    const lines = quote ? await listQuoteLines(db, quote.id) : [];
-    const settings = await getSettings(db);
-    const changeOrders = await listChangeOrders(db, id);
-    const html = await buildChangeOrderHtml({
-      job,
-      quote,
-      lines,
-      order,
-      photos,
-      settings,
-      changeOrders,
-    });
-    await sharePdf(html, `${order.title}.pdf`);
-  }
-
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        <Pill label={locked ? 'Signed and locked' : 'Draft'} tone={locked ? 'success' : 'warning'} />
+        <Pill label={locked ? 'Signed and locked' : 'Draft'} tone={locked ? 'locked' : 'warning'} />
         <Subtitle>
           {locked
-            ? 'This proof record cannot be edited. Share the PDF if the customer wants a copy.'
+            ? 'This proof record cannot be edited. Save or share the PDF if the customer wants a copy.'
             : 'Review the draft, then hand the phone to the customer for a signature.'}
         </Subtitle>
         {locked ? (
-          <Card>
-            <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
-            <Text style={{ color: theme.text }}>{order.description}</Text>
-            <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 20 }}>{formatCad(order.priceDeltaCents)} before HST</Text>
-            <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
-            <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
-            <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
-            <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
-            {order.signatureSvg ? <SvgXml xml={order.signatureSvg} width="100%" height={160} /> : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
-          </Card>
+          <FadeSlideIn>
+            <Card>
+              <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
+              <Text style={{ color: theme.text }}>{order.description}</Text>
+              <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 20 }}>{formatCad(order.priceDeltaCents)} before HST</Text>
+              <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
+              <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
+              <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
+              <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
+              {order.signatureSvg ? <SvgXml xml={order.signatureSvg} width="100%" height={160} /> : null}
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
+            </Card>
+          </FadeSlideIn>
         ) : (
           <>
             <Field label="What changed" value={title} onChangeText={setTitle} />
@@ -149,8 +146,24 @@ export default function ChangeOrderDetailScreen() {
             }
           }}
         />
-        <SecondaryButton label="Share PDF record" onPress={share} />
+        <SecondaryButton label="Save & Export" onPress={() => setShowExport(true)} />
       </ScrollView>
+      {job && settings ? (
+        <ExportSheet
+          visible={showExport}
+          title="Save & Export change order"
+          onClose={() => setShowExport(false)}
+          actions={changeOrderExportActions({
+            job,
+            quote,
+            lines,
+            order,
+            photos,
+            settings,
+            changeOrders: orders,
+          })}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -8,9 +8,11 @@ export function SyncBadge() {
   const { syncStatus, localMode } = useAppState();
   const color =
     syncStatus === 'Offline' ? theme.offline : syncStatus === 'Pending Sync' ? theme.pending : theme.synced;
+  const wash =
+    syncStatus === 'Offline' ? '#FDE8EE' : syncStatus === 'Pending Sync' ? '#FDE8D8' : '#E5F4EA';
 
   return (
-    <View style={[styles.badge, { backgroundColor: theme.chip }]}>
+    <View style={[styles.badge, { backgroundColor: wash, borderColor: color }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
       <View>
         <Text style={[styles.label, { color }]}>{syncStatus}</Text>
@@ -28,6 +30,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderRadius: 16,
+    borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
     alignSelf: 'flex-start',

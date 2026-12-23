@@ -14,7 +14,7 @@ Currency defaults to Canadian dollars (`C$`) with optional Ontario HST (13%).
 - Quote builder with quantity, unit price, optional HST, and a live running total
 - Change orders with photos and a positive or negative price difference
 - On-phone signature pad; signed change orders lock and store a content hash
-- PDF records for quotes and signed change orders, shared through the native share sheet
+- Save & Export for quotes and change orders: save a PDF, share it, export CSV/JSON, or copy a text summary
 - Job timeline with the original quote, every change order, and the live running total
 - AI quote draft from a voice note, photos, and notes, with a local fallback when offline or when no AI endpoint is configured
 
@@ -43,7 +43,7 @@ On the phone, use the bottom tabs:
 - **Prices** — keep reusable trade rates
 - **Settings** — company details for PDFs, default HST, and optional cloud sync
 
-Each job hub shows the next action first: build the quote, get a change signed, or share the PDF.
+Each job hub shows the next action first: build the quote, get a change signed, or save and export the quote. Export works offline and can save a PDF, share it, download CSV or JSON, or copy a text summary.
 
 Useful checks:
 

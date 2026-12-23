@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 import { initializeDatabase } from '@/db/database';
@@ -24,6 +25,7 @@ function AppStack() {
         headerShadowVisible: false,
         headerBackTitle: 'Back',
         contentStyle: { backgroundColor: theme.background },
+        animation: 'fade_from_bottom',
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="price-list" options={{ headerShown: false }} />
@@ -63,12 +65,14 @@ export default function RootLayout() {
           <ActivityIndicator color={Colors.light.accent} />
         </View>
       }>
-      <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
-        <AppStateProvider>
-          <StatusBar style="dark" />
-          <AppStack />
-        </AppStateProvider>
-      </SQLiteProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
+          <AppStateProvider>
+            <StatusBar style="dark" />
+            <AppStack />
+          </AppStateProvider>
+        </SQLiteProvider>
+      </GestureHandlerRootView>
     </Suspense>
   );
 }
