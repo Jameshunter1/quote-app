@@ -363,6 +363,8 @@ const styles = StyleSheet.create({
   },
   input: {
     minHeight: TouchTarget,
+    width: '100%',
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.lg,

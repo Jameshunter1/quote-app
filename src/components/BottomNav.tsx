@@ -43,7 +43,9 @@ export function BottomNav() {
                 },
               ]}>
               <Icon name={active ? tab.activeIcon : tab.icon} size={20} color={active ? theme.accent : theme.textSecondary} />
-              <Text style={[styles.label, { color: active ? theme.accent : theme.textSecondary }]}>{tab.label}</Text>
+              <Text numberOfLines={1} style={[styles.label, { color: active ? theme.accent : theme.textSecondary }]}>
+                {tab.label}
+              </Text>
             </Pressable>
           );
         })}

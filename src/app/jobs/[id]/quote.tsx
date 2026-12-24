@@ -198,10 +198,10 @@ export default function QuoteScreen() {
 
   return (
     <Screen style={{ paddingBottom: 0 }}>
-      <View style={{ flex: 1, minHeight: 0, gap: Spacing.md, overflow: 'hidden' }}>
+      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <ScrollView
           style={{ flex: 1, minHeight: 0 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 48 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 220 }}
           keyboardShouldPersistTaps="handled">
           {job ? <Subtitle>{job.clientName}</Subtitle> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
@@ -311,6 +311,7 @@ export default function QuoteScreen() {
             onValueChange={setHstEnabled}
           />
         </ScrollView>
+        <View style={[styles.dock, { backgroundColor: theme.background }]}>
         <View style={[styles.footer, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.totalRow}>
             <View style={styles.breakdownCol}>
@@ -339,6 +340,7 @@ export default function QuoteScreen() {
               <SecondaryButton label="Export" icon="share-outline" onPress={openExport} />
             </View>
           </View>
+        </View>
         </View>
         <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
           <Field
@@ -387,31 +389,35 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.md,
     gap: Spacing.md,
+    overflow: 'hidden',
     shadowOpacity: 0.06,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  lineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  lineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, width: '100%' },
   nameInput: {
     flex: 1,
+    minWidth: 0,
+    width: 0,
     minHeight: 40,
     borderBottomWidth: 1,
     fontSize: 16,
     fontWeight: '700',
     paddingVertical: 6,
   },
-  lineTotal: { fontSize: 16, fontWeight: '800' },
+  lineTotal: { fontSize: 16, fontWeight: '800', flexShrink: 0 },
   iconButton: {
     width: 36,
     height: 36,
+    flexShrink: 0,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  controls: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-end', flexWrap: 'wrap' },
-  qtyBlock: { gap: 6 },
+  controls: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-end', flexWrap: 'wrap', width: '100%' },
+  qtyBlock: { gap: 6, flexShrink: 0 },
   controlLabel: { fontSize: 12, fontWeight: '700', lineHeight: 16 },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepper: {
@@ -431,9 +437,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  miniField: { flex: 1, minWidth: 72, gap: 6 },
+  miniField: { flexGrow: 1, flexBasis: 96, minWidth: 0, maxWidth: '100%', gap: 6 },
   miniInput: {
     height: 40,
+    width: '100%',
+    minWidth: 0,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.sm,
@@ -441,6 +449,9 @@ const styles = StyleSheet.create({
   },
   priceWrap: {
     height: 40,
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.sm,
@@ -448,14 +459,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  currency: { fontSize: 13, fontWeight: '700' },
-  priceInput: { flex: 1, fontSize: 15, fontWeight: '700', paddingVertical: 0 },
+  currency: { fontSize: 13, fontWeight: '700', flexShrink: 0 },
+  priceInput: { flex: 1, minWidth: 0, width: 0, fontSize: 15, fontWeight: '700', paddingVertical: 0 },
+  dock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
+  },
   footer: {
     gap: 8,
     borderWidth: 1,
     borderRadius: Radius.card,
     padding: Spacing.md,
-    marginBottom: Spacing.sm,
     flexShrink: 0,
   },
   totalRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },

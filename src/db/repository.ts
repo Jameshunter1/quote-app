@@ -250,7 +250,24 @@ export async function listQuoteLines(db: SQLiteDatabase, quoteId: string): Promi
   return rows.map(mapQuoteLine);
 }
 
+let quoteSaveChain: Promise<unknown> = Promise.resolve();
+
 export async function saveQuote(
+  db: SQLiteDatabase,
+  jobId: string,
+  hstEnabled: boolean,
+  notes: string,
+  lines: (Omit<QuoteLineItem, 'id' | 'quoteId'> & { id?: string })[],
+): Promise<{ quote: Quote; lines: QuoteLineItem[] }> {
+  const run = quoteSaveChain.then(() => writeQuote(db, jobId, hstEnabled, notes, lines));
+  quoteSaveChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function writeQuote(
   db: SQLiteDatabase,
   jobId: string,
   hstEnabled: boolean,
