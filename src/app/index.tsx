@@ -234,7 +234,7 @@ export default function JobsScreen() {
                 <Text style={[styles.nudgeTitle, { color: theme.warning }]}>
                   {followUps.length === 1 ? 'Follow up on this job' : `${followUps.length} jobs need a follow-up`}
                 </Text>
-                <Text style={{ color: theme.text, fontWeight: '700' }} numberOfLines={1}>
+                <Text style={{ color: theme.text, fontWeight: '700' }} numberOfLines={2}>
                   {followUps[0].clientName} · {followUps[0].activity}
                 </Text>
               </View>
@@ -306,10 +306,8 @@ export default function JobsScreen() {
                     </Text>
                   </View>
                   <View style={styles.cardBody}>
+                    <Text style={[styles.jobName, { color: theme.text }]}>{item.clientName}</Text>
                     <View style={styles.cardTop}>
-                      <Text style={[styles.jobName, { color: theme.text }]} numberOfLines={2}>
-                        {item.clientName}
-                      </Text>
                       <Pill
                         label={jobStatusPillLabel({
                           awaitingSignature: item.awaitingSignature,
@@ -442,9 +440,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarLabel: { fontSize: 14, fontWeight: '800' },
-  cardBody: { flex: 1, gap: 3 },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  jobName: { fontSize: 17, fontWeight: '800', flex: 1, minWidth: 0 },
+  cardBody: { flex: 1, gap: 3, minWidth: 0 },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 8 },
+  jobName: { fontSize: 17, fontWeight: '800', lineHeight: 22 },
   scope: { fontSize: 14, fontWeight: '700' },
   activity: { fontSize: 13, lineHeight: 18, fontWeight: '800' },
   quickRow: { flexDirection: 'row', gap: Spacing.sm },

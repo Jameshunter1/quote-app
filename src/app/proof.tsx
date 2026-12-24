@@ -99,9 +99,7 @@ export default function ProofScreen() {
                       <Icon name="lock-closed" size={16} color={theme.signed} />
                     </View>
                     <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
-                        {title}
-                      </Text>
+                      <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
                       <Text style={{ color: theme.textSecondary }}>
                         {item.kind === 'quote'
                           ? item.record.siteAddress || 'Signed quote'
