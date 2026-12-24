@@ -2,14 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import * as Clipboard from 'expo-clipboard';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { ExportSheet } from '@/components/ExportSheet';
 import { Icon } from '@/components/Icon';
 import {
+  Card,
   EmptyState,
   Field,
+  HeroCard,
   Money,
+  Pill,
   SearchField,
   PrimaryButton,
   Screen,
@@ -17,6 +22,7 @@ import {
   Subtitle,
   Surface,
   Tappable,
+  Title,
   ToggleRow,
 } from '@/components/ui';
 import { Radius, Spacing, tabularNums } from '@/constants/theme';
@@ -65,7 +71,6 @@ export default function QuoteScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
-  const [status, setStatus] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -179,7 +184,6 @@ export default function QuoteScreen() {
   async function save() {
     const saved = await persistQuote();
     if (saved) {
-      setStatus('Quote saved on this phone.');
       notice('Quote saved', 'Totals are stored on this phone.');
     }
   }
@@ -187,7 +191,7 @@ export default function QuoteScreen() {
   async function openExport() {
     const saved = await persistQuote();
     if (!saved || !job || !settings) {
-      setStatus('Save at least one named line before exporting.');
+      notice('Add a line first', 'Save at least one named line before exporting.');
       return;
     }
     setShowExport(true);
@@ -216,12 +220,32 @@ export default function QuoteScreen() {
         }
       : null;
 
-  if (isQuoteLocked(quote) && job) {
+  if (quote && isQuoteLocked(quote) && job) {
+    const lockedTotals = quoteTotals(
+      lines.map((line) => ({
+        quantity: parseQuantityInput(line.quantity) ?? 0,
+        unitPriceCents: parseMoneyInput(line.unitPrice) ?? 0,
+      })),
+      quote.hstEnabled,
+    );
     return (
       <Screen>
         <ScrollView contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}>
-          <Subtitle>{job.clientName}</Subtitle>
-          <Subtitle>This quote is signed and locked. Save or share the PDF if the customer wants a copy.</Subtitle>
+          <Pill label="Signed and locked" icon="lock-closed" tone="success" />
+          <Subtitle>This proof record cannot be edited. Save or share the PDF if the customer wants a copy.</Subtitle>
+          <HeroCard tone="proof">
+            <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
+              VERIFIED PROOF
+            </Text>
+            <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{job.clientName}</Text>
+            <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{job.siteAddress || 'No site address'}</Text>
+            <Money style={{ color: theme.heroText, fontWeight: '800', fontSize: 28 }}>
+              {formatCad(lockedTotals.totalCents)}
+            </Money>
+            <Text style={{ color: theme.heroMuted }}>
+              Signed by {quote.customerName} · {quote.signedAtLocal}
+            </Text>
+          </HeroCard>
           {lines.map((line) => (
             <Surface key={line.key} style={styles.lineCard}>
               <View style={styles.lineHeader}>
@@ -235,7 +259,31 @@ export default function QuoteScreen() {
               </Text>
             </Surface>
           ))}
-          {notes ? <Subtitle>{notes}</Subtitle> : null}
+          <Card>
+            <Text style={{ color: theme.textSecondary }}>
+              Subtotal {formatCad(lockedTotals.subtotalCents)}
+              {quote.hstEnabled ? ` · 13% HST ${formatCad(lockedTotals.hstCents)}` : ' · HST not applied'}
+            </Text>
+            {notes ? <Text style={{ color: theme.text }}>{notes}</Text> : null}
+            <Text style={{ color: theme.textSecondary }}>Customer: {quote.customerName}</Text>
+            <Text style={{ color: theme.textSecondary }}>{quote.signedAtLocal}</Text>
+            <Text style={{ color: theme.textSecondary }}>UTC {quote.signedAtUtc}</Text>
+            {quote.signatureSvg ? (
+              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
+                <SvgXml xml={quote.signatureSvg} width="100%" height={180} />
+              </View>
+            ) : null}
+            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {quote.contentHash}</Text>
+            <SecondaryButton
+              label="Copy proof hash"
+              icon="copy-outline"
+              onPress={async () => {
+                if (!quote.contentHash) return;
+                await Clipboard.setStringAsync(quote.contentHash);
+                notice('Proof hash copied');
+              }}
+            />
+          </Card>
           <PrimaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
           <SecondaryButton label="Back to job" icon="arrow-back" onPress={() => router.replace(`/jobs/${job.id}`)} />
         </ScrollView>
@@ -258,7 +306,7 @@ export default function QuoteScreen() {
           style={{ flex: 1, minHeight: 0 }}
           contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}
           keyboardShouldPersistTaps="handled">
-          {job ? <Subtitle>{job.clientName}</Subtitle> : null}
+          {job ? <Title>{job.clientName}</Title> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
           <View style={styles.addRow}>
             <View style={{ flex: 1.2 }}>
@@ -385,7 +433,6 @@ export default function QuoteScreen() {
               <Money style={{ color: theme.ink, fontSize: 22, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Money>
             </View>
           </View>
-          {status ? <Text style={{ color: theme.ink, fontWeight: '700' }}>{status}</Text> : null}
           <PrimaryButton
             label="Get customer signature"
             icon="create-outline"

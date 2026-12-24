@@ -159,45 +159,45 @@ export default function PriceListScreen() {
                 <Tappable key={item.id} onPress={() => startEdit(item)} style={{ width: '100%' }}>
                   <Card>
                     <View style={styles.itemTop}>
-                      <View style={{ flex: 1, gap: 4 }}>
-                        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>{item.name}</Text>
-                        <Text style={{ color: theme.textSecondary }}>per {item.unit}</Text>
-                      </View>
+                      <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17, flex: 1 }}>{item.name}</Text>
                       <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>
                         {formatCad(item.defaultRateCents)}
                       </Money>
                     </View>
-                    <View style={styles.row}>
-                      <Tappable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Duplicate ${item.name}`}
-                        onPress={() => duplicate(item)}
-                        style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
-                        <Icon name="copy-outline" size={16} color={theme.text} />
-                      </Tappable>
-                      <Tappable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Edit ${item.name}`}
-                        onPress={() => startEdit(item)}
-                        style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
-                        <Icon name="create-outline" size={16} color={theme.text} />
-                      </Tappable>
-                      <Tappable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Delete ${item.name}`}
-                        onPress={async () => {
-                          const confirmed = await confirmAction(
-                            'Delete this price item?',
-                            `${item.name} will be removed from the price list.`,
-                          );
-                          if (!confirmed) return;
-                          await deletePriceItem(db, item.id);
-                          refresh();
-                          notice('Price deleted');
-                        }}
-                        style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.dangerWash }]}>
-                        <Icon name="trash-outline" size={16} color={theme.danger} />
-                      </Tappable>
+                    <View style={styles.itemMeta}>
+                      <Text style={{ color: theme.textSecondary, flex: 1 }}>per {item.unit}</Text>
+                      <View style={styles.row}>
+                        <Tappable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Duplicate ${item.name}`}
+                          onPress={() => duplicate(item)}
+                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                          <Icon name="copy-outline" size={16} color={theme.text} />
+                        </Tappable>
+                        <Tappable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Edit ${item.name}`}
+                          onPress={() => startEdit(item)}
+                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                          <Icon name="create-outline" size={16} color={theme.text} />
+                        </Tappable>
+                        <Tappable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Delete ${item.name}`}
+                          onPress={async () => {
+                            const confirmed = await confirmAction(
+                              'Delete this price item?',
+                              `${item.name} will be removed from the price list.`,
+                            );
+                            if (!confirmed) return;
+                            await deletePriceItem(db, item.id);
+                            refresh();
+                            notice('Price deleted');
+                          }}
+                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.dangerWash }]}>
+                          <Icon name="trash-outline" size={16} color={theme.danger} />
+                        </Tappable>
+                      </View>
                     </View>
                   </Card>
                 </Tappable>
@@ -217,10 +217,11 @@ const styles = StyleSheet.create({
   filterScroll: { flexGrow: 0, flexShrink: 0 },
   filterRow: { gap: 8, alignItems: 'center', paddingRight: 8 },
   itemTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
   iconButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderWidth: 1,
     borderRadius: 8,
     alignItems: 'center',

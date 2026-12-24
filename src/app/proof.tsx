@@ -63,12 +63,12 @@ export default function ProofScreen() {
         <View style={styles.header}>
           <View style={{ flex: 1, gap: 4 }}>
             <Title>Proof</Title>
-            <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
-              Signed quotes and change orders locked on this phone.
-            </Text>
           </View>
           <SyncBadge compact />
         </View>
+        <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
+          Signed quotes and change orders locked on this phone.
+        </Text>
         <FlatList
           data={records}
           keyExtractor={(item) => `${item.kind}-${item.record.id}`}
@@ -124,7 +124,7 @@ export default function ProofScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   card: { padding: Spacing.lg, gap: Spacing.sm },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },

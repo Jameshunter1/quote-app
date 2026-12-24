@@ -20,7 +20,7 @@ import {
 } from '@/components/ui';
 import { Radius, Spacing, tabularNums } from '@/constants/theme';
 import { getQuoteForJob, getJobRunningTotalCents, listChangeOrders, listJobs, listQuoteLines } from '@/db/repository';
-import { jobActivityLine, jobScopeSummary, quoteNeedsFollowUp } from '@/domain/jobActivity';
+import { jobActivityLine, jobListStatus, jobScopeSummary, jobStatusPillLabel, quoteNeedsFollowUp, type JobListStatus } from '@/domain/jobActivity';
 import { formatCad } from '@/domain/money';
 import { isQuoteLocked } from '@/domain/quoteSign';
 import type { Job } from '@/domain/types';
@@ -28,12 +28,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { notice } from '@/services/notice';
 import { useAppState } from '@/store/AppState';
 
-type JobStatus = 'Draft' | 'Quoted' | 'Signed Changes';
-type JobFilter = 'All' | JobStatus;
+type JobFilter = 'All' | JobListStatus;
 
 interface JobCard extends Job {
   totalCents: number;
-  status: JobStatus;
+  status: JobListStatus;
+  quoteSigned: boolean;
+  signedChangeCount: number;
   awaitingSignature: boolean;
   scope: string;
   activity: string;
@@ -120,7 +121,11 @@ export default function JobsScreen() {
         const signed = orders.filter((order) => order.status === 'signed');
         const unsigned = orders.find((order) => order.status !== 'signed');
         const quoteLocked = isQuoteLocked(quote);
-        const status: JobStatus = signed.length > 0 || quoteLocked ? 'Signed Changes' : quote ? 'Quoted' : 'Draft';
+        const status = jobListStatus({
+          hasQuote: Boolean(quote),
+          quoteSigned: quoteLocked,
+          signedChangeCount: signed.length,
+        });
         const latestSigned = signed
           .map((order) => order.signedAtUtc)
           .filter((value): value is string => Boolean(value))
@@ -131,6 +136,8 @@ export default function JobsScreen() {
           ...job,
           totalCents: await getJobRunningTotalCents(db, job),
           status,
+          quoteSigned: quoteLocked,
+          signedChangeCount: signed.length,
           awaitingSignature,
           scope: jobScopeSummary(
             job.notes,
@@ -174,14 +181,14 @@ export default function JobsScreen() {
 
   const draftCount = jobs.filter((job) => job.status === 'Draft').length;
   const quotedCount = jobs.filter((job) => job.status === 'Quoted').length;
-  const signedCount = jobs.filter((job) => job.status === 'Signed Changes').length;
+  const signedCount = jobs.filter((job) => job.status === 'Signed').length;
   const signatureCount = jobs.filter((job) => job.awaitingSignature).length;
   const followUps = jobs.filter((job) => job.followUp);
   const filterCounts: Record<JobFilter, number> = {
     All: jobs.length,
     Draft: draftCount,
     Quoted: quotedCount,
-    'Signed Changes': signedCount,
+    Signed: signedCount,
   };
 
   return (
@@ -237,18 +244,22 @@ export default function JobsScreen() {
             </View>
           </Tappable>
         ) : null}
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search client, address, phone, or scope" />
-        <View style={styles.filters}>
-          {(['All', 'Draft', 'Quoted', 'Signed Changes'] as JobFilter[]).map((item) => (
-            <Chip
-              key={item}
-              label={item}
-              count={filterCounts[item]}
-              active={filter === item}
-              onPress={() => setFilter(item)}
-            />
-          ))}
-        </View>
+        {jobs.length > 0 ? (
+          <>
+            <SearchField value={query} onChangeText={setQuery} placeholder="Search client, address, phone, or scope" />
+            <View style={styles.filters}>
+              {(['All', 'Draft', 'Quoted', 'Signed'] as JobFilter[]).map((item) => (
+                <Chip
+                  key={item}
+                  label={item}
+                  count={filterCounts[item]}
+                  active={filter === item}
+                  onPress={() => setFilter(item)}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}
@@ -273,7 +284,7 @@ export default function JobsScreen() {
                   {
                     backgroundColor: item.awaitingSignature
                       ? theme.warning
-                      : item.status === 'Signed Changes' || item.status === 'Quoted'
+                      : item.status === 'Signed' || item.status === 'Quoted'
                         ? theme.signed
                         : theme.accent,
                   },
@@ -302,17 +313,16 @@ export default function JobsScreen() {
                         {item.clientName}
                       </Text>
                       <Pill
-                        label={
-                          item.awaitingSignature
-                            ? 'Needs signature'
-                            : item.status === 'Quoted'
-                              ? 'Quote signed'
-                              : item.status
-                        }
+                        label={jobStatusPillLabel({
+                          awaitingSignature: item.awaitingSignature,
+                          status: item.status,
+                          quoteSigned: item.quoteSigned,
+                          signedChangeCount: item.signedChangeCount,
+                        })}
                         icon={
                           item.awaitingSignature
                             ? 'create-outline'
-                            : item.status === 'Signed Changes'
+                            : item.status === 'Signed'
                               ? 'lock-closed'
                               : item.status === 'Quoted'
                                 ? 'checkmark-circle'
@@ -321,7 +331,7 @@ export default function JobsScreen() {
                         tone={
                           item.awaitingSignature
                             ? 'warning'
-                            : item.status === 'Signed Changes'
+                            : item.status === 'Signed'
                               ? 'success'
                               : item.status === 'Quoted'
                                 ? 'quote'

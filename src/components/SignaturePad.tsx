@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   caption: { fontSize: 15, fontWeight: '800' },
   pad: {
-    height: 200,
+    height: 176,
     borderWidth: 1.5,
     borderRadius: 16,
     overflow: 'hidden',

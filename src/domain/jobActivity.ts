@@ -1,5 +1,39 @@
 export const FOLLOW_UP_AFTER_DAYS = 2;
 
+export type JobListStatus = 'Draft' | 'Quoted' | 'Signed';
+
+export function jobListStatus(input: {
+  hasQuote: boolean;
+  quoteSigned: boolean;
+  signedChangeCount: number;
+}): JobListStatus {
+  if (input.quoteSigned || input.signedChangeCount > 0) {
+    return 'Signed';
+  }
+  if (input.hasQuote) {
+    return 'Quoted';
+  }
+  return 'Draft';
+}
+
+export function jobStatusPillLabel(input: {
+  awaitingSignature: boolean;
+  status: JobListStatus;
+  quoteSigned: boolean;
+  signedChangeCount: number;
+}): string {
+  if (input.awaitingSignature) {
+    return 'Needs signature';
+  }
+  if (input.signedChangeCount > 0) {
+    return 'Signed changes';
+  }
+  if (input.quoteSigned) {
+    return 'Quote signed';
+  }
+  return input.status;
+}
+
 export function formatRelativeTime(iso: string, now = new Date()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) {

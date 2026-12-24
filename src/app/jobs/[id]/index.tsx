@@ -185,18 +185,25 @@ export default function JobDetailScreen() {
         </View>
         {job.notes ? <Text style={{ color: theme.text, lineHeight: 22 }}>{job.notes}</Text> : null}
 
+        {quoteLocked ? (
+          <View style={[styles.signedBanner, { backgroundColor: theme.signedWash, borderColor: theme.signed }]}>
+            <Icon name="lock-closed" size={16} color={theme.signed} />
+            <Text style={{ color: theme.signed, fontWeight: '800', flex: 1 }}>
+              Quote signed by {quote?.customerName} · proof locked
+            </Text>
+          </View>
+        ) : null}
         <HeroCard tone="hub">
-          <Text style={[styles.totalLabel, { color: theme.heroAccent }]}>{job.clientName}</Text>
-          <Text style={[styles.totalMeta, { color: theme.heroMuted }]}>
-            {job.siteAddress || 'No site address yet'}
-            {job.clientPhone ? ` · ${job.clientPhone}` : ''}
+          <Text style={[styles.totalLabel, { color: theme.heroMuted }]}>
+            {quote ? 'Live running total' : 'Quote not started'}
           </Text>
-          <Text style={[styles.totalLabel, { color: theme.heroMuted }]}>Live running total</Text>
-          <Text style={[styles.total, tabularNums, { color: theme.heroText }]}>{formatCad(totals.runningTotalCents)}</Text>
+          <Text style={[styles.total, tabularNums, { color: theme.heroText }]}>
+            {quote ? formatCad(totals.runningTotalCents) : 'Build the quote'}
+          </Text>
           <Text style={[styles.totalMeta, tabularNums, { color: theme.heroMuted }]}>
-            Quote {formatCad(totals.quote.totalCents)}
-            {quote?.hstEnabled ?? job.hstEnabled ? ' incl. 13% HST' : ''} · Signed changes{' '}
-            {formatCad(totals.signedChangeTotalCents)}
+            {quote
+              ? `Quote ${formatCad(totals.quote.totalCents)}${quote.hstEnabled ? ' incl. 13% HST' : ''} · Signed changes ${formatCad(totals.signedChangeTotalCents)}`
+              : 'Add line items on site. The total updates as you type.'}
           </Text>
         </HeroCard>
 
@@ -228,7 +235,7 @@ export default function JobDetailScreen() {
           {quoteLocked ? null : (
             <View style={{ flex: 1 }}>
               <SecondaryButton
-                label="Draft quote"
+                label="AI draft"
                 icon="sparkles-outline"
                 onPress={() => router.push(`/jobs/${job.id}/ai-draft`)}
               />
@@ -286,7 +293,7 @@ export default function JobDetailScreen() {
                   </View>
                   <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>{order.title}</Text>
                   <Pill
-                    label={order.status === 'signed' ? 'Signed Changes' : 'Needs signature'}
+                    label={order.status === 'signed' ? 'Change signed' : 'Needs signature'}
                     icon={order.status === 'signed' ? 'lock-closed' : 'create-outline'}
                     tone={order.status === 'signed' ? 'success' : 'warning'}
                   />
@@ -359,6 +366,15 @@ const styles = StyleSheet.create({
   totalLabel: { fontSize: 13, fontWeight: '700' },
   total: { fontSize: 32, fontWeight: '800' },
   totalMeta: { fontSize: 14, lineHeight: 20 },
+  signedBanner: {
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
   actions: { flexDirection: 'row', gap: Spacing.sm },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   timelineIcon: {

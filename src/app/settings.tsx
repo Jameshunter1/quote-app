@@ -14,7 +14,7 @@ import { useAppState } from '@/store/AppState';
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
-  const { refresh, syncNow } = useAppState();
+  const { refresh, syncNow, localMode } = useAppState();
   const [settings, setSettings] = useState<AppSettings>({
     companyName: '',
     contractorName: '',
@@ -75,7 +75,7 @@ export default function SettingsScreen() {
           </View>
           <Subtitle>
             {configured
-              ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed change orders.'
+              ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed proof records.'
               : 'This phone is in local mode. Jobs, quotes, and signatures still work with no account.'}
           </Subtitle>
           <SectionLabel>COMPANY PROFILE</SectionLabel>
@@ -112,24 +112,35 @@ export default function SettingsScreen() {
           </Card>
           <SectionLabel>CLOUD SYNC</SectionLabel>
           <Card>
-            <Field
-              label="Sync email"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              placeholder="you@company.com"
-            />
-            <Field
-              label="Sync password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              placeholder="Account password"
-            />
-            <SecondaryButton label="Sign in or create sync account" icon="log-in-outline" onPress={signIn} />
-            <SecondaryButton label="Sync now" icon="sync-outline" onPress={() => syncNow()} />
-            <SecondaryButton label="Sign out of sync" icon="log-out-outline" onPress={signOut} />
+            {configured ? (
+              localMode ? (
+                <>
+                  <Field
+                    label="Sync email"
+                    value={email}
+                    onChangeText={setEmail}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    placeholder="you@company.com"
+                  />
+                  <Field
+                    label="Sync password"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    placeholder="Account password"
+                  />
+                  <PrimaryButton label="Sign in or create sync account" icon="log-in-outline" onPress={signIn} />
+                </>
+              ) : (
+                <>
+                  <SecondaryButton label="Sync now" icon="sync-outline" onPress={() => syncNow()} />
+                  <SecondaryButton label="Sign out of sync" icon="log-out-outline" onPress={signOut} />
+                </>
+              )
+            ) : (
+              <Subtitle>Cloud sync stays off until Supabase credentials are added. Local jobs and signatures keep working.</Subtitle>
+            )}
           </Card>
         </ScrollView>
       </Screen>

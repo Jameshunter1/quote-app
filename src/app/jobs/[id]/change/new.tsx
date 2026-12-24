@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import { addChangeOrderPhoto, createChangeOrder, getJob } from '@/db/repository';
 import { applyHst, formatCad, parseMoneyInput } from '@/domain/money';
 import { useTheme } from '@/hooks/use-theme';
@@ -54,7 +54,7 @@ export default function NewChangeOrderScreen() {
     });
   }, [db, id]);
 
-  async function save() {
+  async function save(next: 'draft' | 'sign') {
     if (!id || !title.trim()) {
       setError('Give the change a short title the customer will recognize.');
       return;
@@ -74,7 +74,7 @@ export default function NewChangeOrderScreen() {
       await addChangeOrderPhoto(db, order.id, uri);
     }
     refresh();
-    router.replace(`/jobs/${id}/change/${order.id}`);
+    router.replace(next === 'sign' ? `/jobs/${id}/sign/${order.id}` : `/jobs/${id}/change/${order.id}`);
   }
 
   return (
@@ -125,7 +125,8 @@ export default function NewChangeOrderScreen() {
           </Card>
           <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
           <ErrorText>{error}</ErrorText>
-          <PrimaryButton label="Save draft change order" icon="save-outline" onPress={save} />
+          <PrimaryButton label="Save and get signature" icon="create-outline" onPress={() => save('sign')} />
+          <SecondaryButton label="Save draft change order" icon="save-outline" onPress={() => save('draft')} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

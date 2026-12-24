@@ -13,7 +13,7 @@ Currency defaults to Canadian dollars (`C$`) with optional Ontario HST (13%).
 - Reusable price list, seeded with trade starter items
 - Quote builder with quantity, unit price, optional HST, and a live running total
 - Change orders with photos and a positive or negative price difference
-- On-phone signature pad; signed change orders lock and store a content hash
+- On-phone signature pad; signed quotes and change orders lock and store a content hash
 - Save & Export for quotes and change orders: save a PDF, share it, export CSV/JSON, or copy a text summary
 - Job timeline with the original quote, every change order, and the live running total
 - AI quote draft from a voice note, photos, and notes, with a local fallback when offline or when no AI endpoint is configured
@@ -56,7 +56,7 @@ npx expo export --platform web
 ## Supabase configuration
 
 1. Create a Supabase project.
-2. In the SQL editor, run [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql). That file creates the tables, Row Level Security policies, locked-record trigger, and Storage buckets (`job-photos`, `signatures`, `pdf-records`).
+2. In the SQL editor, run [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql), then [`supabase/migrations/002_quote_signatures.sql`](supabase/migrations/002_quote_signatures.sql). Those files create the tables, Row Level Security policies, locked-record triggers, and Storage buckets (`job-photos`, `signatures`, `pdf-records`).
 3. Enable Email auth in Supabase Authentication.
 4. Copy `.env.example` to `.env` and set:
 

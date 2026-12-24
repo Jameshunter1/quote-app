@@ -5,7 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
 import { ErrorText, Field, HeroCard, Money, PrimaryButton, Screen } from '@/components/ui';
-import { buildSignatureCapture, getChangeOrder, signAndLockChangeOrder } from '@/db/repository';
+import { buildSignatureCapture, getChangeOrder, getJob, signAndLockChangeOrder } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import type { ChangeOrder } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,11 +21,20 @@ export default function SignChangeOrderScreen() {
   const [signatureSvg, setSignatureSvg] = useState('');
   const [hasInk, setHasInk] = useState(false);
   const [error, setError] = useState('');
+  const canApprove = Boolean(customerName.trim() && hasInk);
 
   useEffect(() => {
     if (!changeId) return;
-    getChangeOrder(db, changeId).then(setOrder);
-  }, [changeId, db]);
+    (async () => {
+      setOrder(await getChangeOrder(db, changeId));
+      if (id) {
+        const job = await getJob(db, id);
+        if (job?.clientName) {
+          setCustomerName(job.clientName);
+        }
+      }
+    })();
+  }, [changeId, db, id]);
 
   async function sign() {
     if (!changeId || !id) return;
@@ -85,12 +94,17 @@ export default function SignChangeOrderScreen() {
           }}
         />
         <ErrorText>{error}</ErrorText>
+        {!canApprove ? (
+          <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+            Name and signature required to lock.
+          </Text>
+        ) : null}
       </ScrollView>
-      <View style={{ paddingBottom: 16 }}>
+      <View style={{ paddingTop: 8, paddingBottom: 16 }}>
         <PrimaryButton
-          label="Approve and lock"
+          label="Approve and lock change"
           icon="lock-closed"
-          disabled={!customerName.trim() || !hasInk}
+          disabled={!canApprove}
           onPress={sign}
         />
       </View>

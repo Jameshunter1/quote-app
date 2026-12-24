@@ -109,7 +109,7 @@ export function SearchField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={theme.textSecondary}
+        placeholderTextColor={theme.placeholder}
         autoCapitalize="none"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -162,8 +162,8 @@ export function Field({
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
       {hint ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
       <TextInput
-        placeholderTextColor={theme.textSecondary}
         {...props}
+        placeholderTextColor={theme.placeholder}
         onFocus={(event) => {
           setFocused(true);
           props.onFocus?.(event);

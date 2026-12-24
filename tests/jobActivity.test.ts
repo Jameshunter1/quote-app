@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   formatRelativeTime,
   jobActivityLine,
+  jobListStatus,
   jobScopeSummary,
+  jobStatusPillLabel,
   quoteNeedsFollowUp,
   syncBadgeLabel,
 } from '../src/domain/jobActivity';
@@ -66,5 +68,26 @@ describe('job activity copy', () => {
         now: NOW,
       }),
     ).toBe(false);
+  });
+
+  it('labels a signed quote separately from signed change orders', () => {
+    expect(jobListStatus({ hasQuote: true, quoteSigned: true, signedChangeCount: 0 })).toBe('Signed');
+    expect(
+      jobStatusPillLabel({
+        awaitingSignature: false,
+        status: 'Signed',
+        quoteSigned: true,
+        signedChangeCount: 0,
+      }),
+    ).toBe('Quote signed');
+    expect(
+      jobStatusPillLabel({
+        awaitingSignature: false,
+        status: 'Signed',
+        quoteSigned: true,
+        signedChangeCount: 1,
+      }),
+    ).toBe('Signed changes');
+    expect(jobListStatus({ hasQuote: true, quoteSigned: false, signedChangeCount: 0 })).toBe('Quoted');
   });
 });

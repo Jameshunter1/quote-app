@@ -75,18 +75,20 @@ export default function ChangeOrderDetailScreen() {
   const locked = order.locked || order.status === 'signed';
 
   async function save() {
-    if (!changeId) return;
+    if (!changeId) return false;
     const priceDeltaCents = parseMoneyInput(delta);
     if (priceDeltaCents === null) {
       notice('Price difference required');
-      return;
+      return false;
     }
     try {
       await updateChangeOrder(db, changeId, { title: title.trim(), description: description.trim(), priceDeltaCents });
       refresh();
       notice('Saved', 'Draft change order updated.');
+      return true;
     } catch (error) {
       notice('Locked', error instanceof ChangeOrderLockedError ? error.message : 'Could not save');
+      return false;
     }
   }
 
@@ -161,12 +163,16 @@ export default function ChangeOrderDetailScreen() {
                 keyboardType="numbers-and-punctuation"
               />
             </Card>
-            <PrimaryButton label="Save draft" icon="save-outline" onPress={save} />
             <PrimaryButton
-              label="Get customer signature"
+              label="Save and get signature"
               icon="create-outline"
-              onPress={() => router.push(`/jobs/${id}/sign/${order.id}`)}
+              onPress={async () => {
+                if (await save()) {
+                  router.push(`/jobs/${id}/sign/${order.id}`);
+                }
+              }}
             />
+            <SecondaryButton label="Save draft" icon="save-outline" onPress={save} />
           </>
         )}
         <PhotoStrip

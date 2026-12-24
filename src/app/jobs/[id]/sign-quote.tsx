@@ -140,7 +140,7 @@ export default function SignQuoteScreen() {
         />
         <ErrorText>{error}</ErrorText>
       </ScrollView>
-      <View style={{ paddingBottom: Spacing.md }}>
+      <View style={{ paddingTop: Spacing.sm, paddingBottom: Spacing.md }}>
         <PrimaryButton
           label="Approve and lock quote"
           icon="lock-closed"
