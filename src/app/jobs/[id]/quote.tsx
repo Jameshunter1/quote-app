@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
@@ -216,7 +215,7 @@ export default function QuoteScreen() {
       <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <ScrollView
           style={{ flex: 1, minHeight: 0 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 220 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}
           keyboardShouldPersistTaps="handled">
           {job ? <Subtitle>{job.clientName}</Subtitle> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
@@ -326,14 +325,7 @@ export default function QuoteScreen() {
           />
         </ScrollView>
         <View style={styles.dock}>
-        <LinearGradient
-          colors={['transparent', theme.canvasBottom]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-        />
-        <Surface style={[styles.footer, { shadowColor: theme.shadow }]}>
+        <Surface style={styles.footer}>
           <View style={styles.totalRow}>
             <View style={styles.breakdownCol}>
               <View style={styles.breakdown}>
@@ -468,10 +460,6 @@ const styles = StyleSheet.create({
   currency: { fontSize: 13, fontWeight: '700', flexShrink: 0 },
   priceInput: { flex: 1, minWidth: 0, width: 0, fontSize: 15, fontWeight: '700', paddingVertical: 0 },
   dock: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.sm,
   },

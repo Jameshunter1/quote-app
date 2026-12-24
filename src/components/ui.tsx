@@ -31,7 +31,7 @@ export function Screen({
 }) {
   return (
     <View style={styles.canvas}>
-      <SafeAreaView edges={edges} style={[styles.screen, style]}>
+      <SafeAreaView edges={edges} style={[styles.screen, { backgroundColor: 'transparent' }, style]}>
         <View style={[styles.content, padded ? styles.padded : null]}>{children}</View>
       </SafeAreaView>
     </View>

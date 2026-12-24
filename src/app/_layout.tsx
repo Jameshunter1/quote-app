@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -16,12 +16,22 @@ import { AppStateProvider } from '@/store/AppState';
 
 SplashScreen.preventAutoHideAsync();
 
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: 'transparent',
+    card: 'transparent',
+  },
+};
+
 function AppStack() {
   const theme = useTheme();
   return (
+    <ThemeProvider value={navigationTheme}>
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: theme.canvasTop },
+        headerStyle: { backgroundColor: 'transparent' },
         headerTintColor: theme.text,
         headerTitleStyle: { fontWeight: '800' },
         headerShadowVisible: false,
@@ -41,6 +51,7 @@ function AppStack() {
       <Stack.Screen name="jobs/[id]/change/[changeId]" options={{ title: 'Change order' }} />
       <Stack.Screen name="jobs/[id]/sign/[changeId]" options={{ title: 'Customer signature' }} />
     </Stack>
+    </ThemeProvider>
   );
 }
 
@@ -55,6 +66,7 @@ export default function RootLayout() {
     style.textContent = [
       'input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }',
       '[role="switch"], [role="switch"] * { transition: none !important; animation: none !important; }',
+      'html, body, #root, #root > div { background-color: transparent !important; }',
     ].join('\n');
     document.head.appendChild(style);
     return () => {

@@ -11,7 +11,8 @@ export default function Root({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
         <style
           dangerouslySetInnerHTML={{
-            __html: 'input:focus, textarea:focus { outline: none !important; }',
+            __html:
+              'input:focus, textarea:focus { outline: none !important; } html, body, #root, #root > div { background-color: #F3F6FB; }',
           }}
         />
       </head>
