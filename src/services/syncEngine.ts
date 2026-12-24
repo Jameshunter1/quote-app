@@ -124,6 +124,13 @@ async function pushItem(db: SQLiteDatabase, item: OutboxItem, userId: string): P
       job_id: quote.jobId,
       hst_enabled: quote.hstEnabled,
       notes: quote.notes,
+      status: quote.status,
+      locked: quote.locked,
+      customer_name: quote.customerName,
+      signature_svg: quote.signatureSvg,
+      signed_at_utc: quote.signedAtUtc,
+      signed_at_local: quote.signedAtLocal,
+      content_hash: quote.contentHash,
       created_at: quote.createdAt,
       updated_at: quote.updatedAt,
     });

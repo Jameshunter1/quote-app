@@ -52,6 +52,13 @@ export interface QuoteRow {
   job_id: string;
   hst_enabled: SqlBool;
   notes: string;
+  status?: 'draft' | 'signed' | null;
+  locked?: SqlBool | null;
+  customer_name?: string | null;
+  signature_svg?: string | null;
+  signed_at_utc?: string | null;
+  signed_at_local?: string | null;
+  content_hash?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -148,6 +155,13 @@ export function mapQuote(row: QuoteRow): Quote {
     jobId: row.job_id,
     hstEnabled: asBool(row.hst_enabled),
     notes: row.notes,
+    status: row.status === 'signed' ? 'signed' : 'draft',
+    locked: asBool(row.locked),
+    customerName: row.customer_name ?? null,
+    signatureSvg: row.signature_svg ?? null,
+    signedAtUtc: row.signed_at_utc ?? null,
+    signedAtLocal: row.signed_at_local ?? null,
+    contentHash: row.content_hash ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -148,6 +148,9 @@ export function buildQuoteTextSummary(input: QuoteExportInput): string {
     input.quote.hstEnabled ? `HST (13%): ${formatCad(totals.hstCents)}` : 'HST: not applied',
     `Total: ${formatCad(totals.totalCents)}`,
     input.quote.notes ? `Notes: ${input.quote.notes}` : null,
+    input.quote.status === 'signed'
+      ? `Signed by ${input.quote.customerName ?? 'customer'} · ${input.quote.signedAtLocal ?? ''}`
+      : 'Quote not signed yet',
   ]
     .filter((line) => line !== null)
     .join('\n');

@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -33,6 +33,7 @@ import {
 import { formatCad, formatMoneyInput, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
 import { notice } from '@/services/notice';
 import { quoteTotals } from '@/domain/quoteMath';
+import { isQuoteLocked, QuoteLockedError } from '@/domain/quoteSign';
 import type { AppSettings, ChangeOrder, Job, JobPhoto, PriceItem, Quote } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { quoteExportActions } from '@/services/exportActions';
@@ -164,10 +165,15 @@ export default function QuoteScreen() {
         unitPriceCents: parseMoneyInput(line.unitPrice) ?? 0,
         sortOrder: index,
       }));
-    const saved = await saveQuote(db, id, hstEnabled, notes, prepared);
-    setQuote(saved.quote);
-    refresh();
-    return saved;
+    try {
+      const saved = await saveQuote(db, id, hstEnabled, notes, prepared);
+      setQuote(saved.quote);
+      refresh();
+      return saved;
+    } catch (error) {
+      notice('Quote locked', error instanceof QuoteLockedError ? error.message : 'Could not save this quote.');
+      return null;
+    }
   }
 
   async function save() {
@@ -209,6 +215,41 @@ export default function QuoteScreen() {
           changeOrders: orders,
         }
       : null;
+
+  if (isQuoteLocked(quote) && job) {
+    return (
+      <Screen>
+        <ScrollView contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}>
+          <Subtitle>{job.clientName}</Subtitle>
+          <Subtitle>This quote is signed and locked. Save or share the PDF if the customer wants a copy.</Subtitle>
+          {lines.map((line) => (
+            <Surface key={line.key} style={styles.lineCard}>
+              <View style={styles.lineHeader}>
+                <Text style={{ color: theme.text, fontWeight: '800', flex: 1 }}>{line.name}</Text>
+                <Money style={[styles.lineTotal, { color: theme.ink }]}>
+                  {formatCad(lineTotalCents(parseQuantityInput(line.quantity) ?? 0, parseMoneyInput(line.unitPrice) ?? 0))}
+                </Money>
+              </View>
+              <Text style={{ color: theme.textSecondary }}>
+                {line.quantity} {line.unit} · {formatCad(parseMoneyInput(line.unitPrice) ?? 0)}
+              </Text>
+            </Surface>
+          ))}
+          {notes ? <Subtitle>{notes}</Subtitle> : null}
+          <PrimaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
+          <SecondaryButton label="Back to job" icon="arrow-back" onPress={() => router.replace(`/jobs/${job.id}`)} />
+        </ScrollView>
+        {exportInput ? (
+          <ExportSheet
+            visible={showExport}
+            title="Save & Export quote"
+            onClose={() => setShowExport(false)}
+            actions={quoteExportActions(exportInput)}
+          />
+        ) : null}
+      </Screen>
+    );
+  }
 
   return (
     <Screen style={{ paddingBottom: 0 }}>
@@ -345,9 +386,19 @@ export default function QuoteScreen() {
             </View>
           </View>
           {status ? <Text style={{ color: theme.ink, fontWeight: '700' }}>{status}</Text> : null}
+          <PrimaryButton
+            label="Get customer signature"
+            icon="create-outline"
+            onPress={async () => {
+              const saved = await persistQuote();
+              if (saved && id) {
+                router.push(`/jobs/${id}/sign-quote`);
+              }
+            }}
+          />
           <View style={styles.footerActions}>
             <View style={{ flex: 1 }}>
-              <PrimaryButton label="Save" icon="checkmark" onPress={save} />
+              <SecondaryButton label="Save" icon="checkmark" onPress={save} />
             </View>
             <View style={{ flex: 1 }}>
               <SecondaryButton label="Export" icon="share-outline" onPress={openExport} />

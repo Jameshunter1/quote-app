@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
-import { Card, ErrorText, Field, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { ErrorText, Field, HeroCard, Money, PrimaryButton, Screen } from '@/components/ui';
 import { buildSignatureCapture, getChangeOrder, signAndLockChangeOrder } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import type { ChangeOrder } from '@/domain/types';
@@ -45,18 +45,23 @@ export default function SignChangeOrderScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        <Card>
-          <Subtitle>Hand the phone to the customer. After they sign, this change order locks and cannot be edited.</Subtitle>
+        <HeroCard tone="hub">
+          <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
+            CUSTOMER APPROVAL
+          </Text>
+          <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>
+            Hand the phone to the customer. After they sign, this change order locks and cannot be edited.
+          </Text>
           {order ? (
             <>
-              <Text style={{ color: theme.text, fontSize: 20, fontWeight: '800' }}>{order.title}</Text>
-              <Text style={{ color: theme.textSecondary, lineHeight: 22 }}>{order.description || 'No extra details'}</Text>
-              <Money style={{ color: theme.ink, fontSize: 22, fontWeight: '800' }}>
+              <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
+              <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{order.description || 'No extra details'}</Text>
+              <Money style={{ color: theme.heroText, fontSize: 28, fontWeight: '800' }}>
                 {formatCad(order.priceDeltaCents)} before HST
               </Money>
             </>
           ) : null}
-        </Card>
+        </HeroCard>
         <Field
           label="Customer name"
           value={customerName}

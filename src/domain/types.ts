@@ -54,11 +54,20 @@ export interface PriceItem {
   updatedAt: string;
 }
 
+export type QuoteStatus = 'draft' | 'signed';
+
 export interface Quote {
   id: string;
   jobId: string;
   hstEnabled: boolean;
   notes: string;
+  status: QuoteStatus;
+  locked: boolean;
+  customerName: string | null;
+  signatureSvg: string | null;
+  signedAtUtc: string | null;
+  signedAtLocal: string | null;
+  contentHash: string | null;
   createdAt: string;
   updatedAt: string;
 }

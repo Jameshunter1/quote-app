@@ -27,6 +27,13 @@ const quote: Quote = {
   jobId: job.id,
   hstEnabled: true,
   notes: 'Includes patching',
+  status: 'draft',
+  locked: false,
+  customerName: null,
+  signatureSvg: null,
+  signedAtUtc: null,
+  signedAtLocal: null,
+  contentHash: null,
   createdAt: '2026-12-23T15:10:00.000Z',
   updatedAt: '2026-12-23T16:00:00.000Z',
 };

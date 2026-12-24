@@ -9,6 +9,7 @@ import {
 import { sha256Hex } from '@/domain/hash';
 import { createId, formatLocalTimestamp, nowIso } from '@/domain/ids';
 import { runningTotals } from '@/domain/quoteMath';
+import { assertQuoteMutable, canonicalQuotePayload, signQuote } from '@/domain/quoteSign';
 import { createOutboxItem } from '@/domain/syncQueue';
 import type {
   AppSettings,
@@ -276,9 +277,24 @@ async function writeQuote(
 ): Promise<{ quote: Quote; lines: QuoteLineItem[] }> {
   const now = nowIso();
   const existing = await getQuoteForJob(db, jobId);
+  assertQuoteMutable(existing);
   const quote: Quote = existing
     ? { ...existing, hstEnabled, notes, updatedAt: now }
-    : { id: createId(), jobId, hstEnabled, notes, createdAt: now, updatedAt: now };
+    : {
+        id: createId(),
+        jobId,
+        hstEnabled,
+        notes,
+        status: 'draft',
+        locked: false,
+        customerName: null,
+        signatureSvg: null,
+        signedAtUtc: null,
+        signedAtLocal: null,
+        contentHash: null,
+        createdAt: now,
+        updatedAt: now,
+      };
 
   await db.withTransactionAsync(async () => {
     if (existing) {
@@ -291,8 +307,8 @@ async function writeQuote(
       await db.runAsync('DELETE FROM quote_line_items WHERE quote_id = ?', quote.id);
     } else {
       await db.runAsync(
-        `INSERT INTO quotes (id, job_id, hst_enabled, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
-        [quote.id, quote.jobId, quote.hstEnabled ? 1 : 0, quote.notes, quote.createdAt, quote.updatedAt],
+        `INSERT INTO quotes (id, job_id, hst_enabled, notes, status, locked, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [quote.id, quote.jobId, quote.hstEnabled ? 1 : 0, quote.notes, quote.status, 0, quote.createdAt, quote.updatedAt],
       );
     }
 
@@ -500,6 +516,67 @@ export async function signAndLockChangeOrder(
   );
   await enqueue(db, 'change_order', id, 'upsert', locked);
   return locked;
+}
+
+export async function signAndLockQuote(
+  db: SQLiteDatabase,
+  jobId: string,
+  signature: SignatureCapture,
+): Promise<Quote> {
+  const current = await getQuoteForJob(db, jobId);
+  if (!current) {
+    throw new Error('Save the quote before asking for a signature.');
+  }
+  const lines = await listQuoteLines(db, current.id);
+  if (lines.length === 0) {
+    throw new Error('Add at least one quote line before asking for a signature.');
+  }
+  const signedPreview = signQuote(current, signature, 'pending');
+  const hash = await sha256Hex(canonicalQuotePayload(signedPreview, lines));
+  const locked = { ...signedPreview, contentHash: hash };
+  await db.runAsync(
+    `UPDATE quotes
+     SET status = ?, locked = ?, customer_name = ?, signature_svg = ?, signed_at_utc = ?, signed_at_local = ?,
+         content_hash = ?, updated_at = ?
+     WHERE id = ?`,
+    [
+      locked.status,
+      1,
+      locked.customerName,
+      locked.signatureSvg,
+      locked.signedAtUtc,
+      locked.signedAtLocal,
+      locked.contentHash,
+      locked.updatedAt,
+      locked.id,
+    ],
+  );
+  await enqueue(db, 'quote', locked.id, 'upsert', { quote: locked, lines });
+  return locked;
+}
+
+export interface SignedQuoteProofRecord extends Quote {
+  clientName: string;
+  siteAddress: string;
+  clientPhone: string;
+}
+
+export async function listSignedQuoteProofRecords(db: SQLiteDatabase): Promise<SignedQuoteProofRecord[]> {
+  const rows = await db.getAllAsync<
+    QuoteRow & { client_name: string; site_address: string; client_phone: string }
+  >(
+    `SELECT quotes.*, jobs.client_name, jobs.site_address, jobs.client_phone
+     FROM quotes
+     JOIN jobs ON jobs.id = quotes.job_id
+     WHERE quotes.status = 'signed'
+     ORDER BY COALESCE(quotes.signed_at_utc, quotes.updated_at) DESC`,
+  );
+  return rows.map((row) => ({
+    ...mapQuote(row),
+    clientName: row.client_name,
+    siteAddress: row.site_address,
+    clientPhone: row.client_phone,
+  }));
 }
 
 export function buildSignatureCapture(customerName: string, signatureSvg: string): SignatureCapture {

@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'siteproof.db';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
@@ -41,6 +41,13 @@ CREATE TABLE IF NOT EXISTS quotes (
   job_id TEXT NOT NULL UNIQUE,
   hst_enabled INTEGER NOT NULL DEFAULT 1,
   notes TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'draft',
+  locked INTEGER NOT NULL DEFAULT 0,
+  customer_name TEXT,
+  signature_svg TEXT,
+  signed_at_utc TEXT,
+  signed_at_local TEXT,
+  content_hash TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
@@ -109,4 +116,14 @@ CREATE INDEX IF NOT EXISTS idx_quote_lines_quote ON quote_line_items(quote_id);
 CREATE INDEX IF NOT EXISTS idx_change_orders_job ON change_orders(job_id);
 CREATE INDEX IF NOT EXISTS idx_change_photos_co ON change_order_photos(change_order_id);
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON sync_outbox(status, created_at);
+`;
+
+export const QUOTE_SIGNATURE_MIGRATION_SQL = `
+ALTER TABLE quotes ADD COLUMN status TEXT NOT NULL DEFAULT 'draft';
+ALTER TABLE quotes ADD COLUMN locked INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE quotes ADD COLUMN customer_name TEXT;
+ALTER TABLE quotes ADD COLUMN signature_svg TEXT;
+ALTER TABLE quotes ADD COLUMN signed_at_utc TEXT;
+ALTER TABLE quotes ADD COLUMN signed_at_local TEXT;
+ALTER TABLE quotes ADD COLUMN content_hash TEXT;
 `;

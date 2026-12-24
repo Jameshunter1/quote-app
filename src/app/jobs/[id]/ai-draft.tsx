@@ -6,7 +6,9 @@ import { ScrollView, Text } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { Card, ErrorText, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
-import { getJob, listPriceItems, saveQuote } from '@/db/repository';
+import { getJob, getQuoteForJob, listPriceItems, saveQuote } from '@/db/repository';
+import { isQuoteLocked } from '@/domain/quoteSign';
+import { notice } from '@/services/notice';
 import { formatCad } from '@/domain/money';
 import type { QuoteDraft } from '@/domain/types';
 import { quoteDraftService } from '@/services/aiDraft';
@@ -63,6 +65,11 @@ export default function AiDraftScreen() {
 
   async function applyDraft() {
     if (!id || !draft) return;
+    const existing = await getQuoteForJob(db, id);
+    if (isQuoteLocked(existing)) {
+      notice('Quote locked', 'This quote is signed and cannot be replaced.');
+      return;
+    }
     const job = await getJob(db, id);
     await saveQuote(
       db,

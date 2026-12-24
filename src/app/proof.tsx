@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
@@ -8,21 +8,54 @@ import { Icon } from '@/components/Icon';
 import { SyncBadge } from '@/components/SyncBadge';
 import { EmptyState, Money, Pill, Screen, Surface, Tappable, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { listSignedProofRecords, type SignedProofRecord } from '@/db/repository';
+import {
+  listSignedProofRecords,
+  listSignedQuoteProofRecords,
+  type SignedProofRecord,
+  type SignedQuoteProofRecord,
+} from '@/db/repository';
 import { formatRelativeTime } from '@/domain/jobActivity';
 import { formatCad } from '@/domain/money';
+import { quoteTotals } from '@/domain/quoteMath';
+import { listQuoteLines } from '@/db/repository';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
+
+type ProofItem =
+  | { kind: 'quote'; record: SignedQuoteProofRecord; totalCents: number }
+  | { kind: 'change'; record: SignedProofRecord };
 
 export default function ProofScreen() {
   const db = useSQLiteContext();
   const theme = useTheme();
   const { revision } = useAppState();
-  const [records, setRecords] = useState<SignedProofRecord[]>([]);
+  const [quotes, setQuotes] = useState<(SignedQuoteProofRecord & { totalCents: number })[]>([]);
+  const [changes, setChanges] = useState<SignedProofRecord[]>([]);
 
   useEffect(() => {
-    listSignedProofRecords(db).then(setRecords);
+    (async () => {
+      const signedQuotes = await listSignedQuoteProofRecords(db);
+      const withTotals = [];
+      for (const quote of signedQuotes) {
+        const lines = await listQuoteLines(db, quote.id);
+        withTotals.push({ ...quote, totalCents: quoteTotals(lines, quote.hstEnabled).totalCents });
+      }
+      setQuotes(withTotals);
+      setChanges(await listSignedProofRecords(db));
+    })();
   }, [db, revision]);
+
+  const records = useMemo<ProofItem[]>(() => {
+    const items: ProofItem[] = [
+      ...quotes.map((record) => ({ kind: 'quote' as const, record, totalCents: record.totalCents })),
+      ...changes.map((record) => ({ kind: 'change' as const, record })),
+    ];
+    return items.sort((a, b) => {
+      const aTime = a.record.signedAtUtc ?? a.record.updatedAt;
+      const bTime = b.record.signedAtUtc ?? b.record.updatedAt;
+      return bTime.localeCompare(aTime);
+    });
+  }, [quotes, changes]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -31,51 +64,58 @@ export default function ProofScreen() {
           <View style={{ flex: 1, gap: 4 }}>
             <Title>Proof</Title>
             <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
-              Signed change orders locked on this phone.
+              Signed quotes and change orders locked on this phone.
             </Text>
           </View>
           <SyncBadge compact />
         </View>
         <FlatList
           data={records}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => `${item.kind}-${item.record.id}`}
           style={{ flex: 1 }}
           contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}
           ListEmptyComponent={
             <EmptyState
               icon="shield-checkmark-outline"
-              title="No signed changes yet"
-              body="After the customer signs, the locked proof record lives here."
+              title="No signed records yet"
+              body="After the customer signs a quote or change order, the locked proof lives here."
             />
           }
-          renderItem={({ item }) => (
-            <Tappable onPress={() => router.push(`/jobs/${item.jobId}/change/${item.id}`)} style={{ width: '100%' }}>
-              <Surface style={styles.card}>
-                <View style={styles.cardTop}>
-                  <View style={[styles.iconWrap, { backgroundColor: theme.signedWash }]}>
-                    <Icon name="lock-closed" size={16} color={theme.signed} />
+          renderItem={({ item }) => {
+            const href =
+              item.kind === 'quote'
+                ? `/jobs/${item.record.jobId}/quote`
+                : `/jobs/${item.record.jobId}/change/${item.record.id}`;
+            const title = item.kind === 'quote' ? 'Signed quote' : item.record.title;
+            const amount =
+              item.kind === 'quote' ? formatCad(item.totalCents) : `${formatCad(item.record.priceDeltaCents)} before HST`;
+            return (
+              <Tappable onPress={() => router.push(href)} style={{ width: '100%' }}>
+                <Surface style={styles.card}>
+                  <View style={styles.cardTop}>
+                    <View style={[styles.iconWrap, { backgroundColor: theme.signedWash }]}>
+                      <Icon name="lock-closed" size={16} color={theme.signed} />
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
+                      <Text style={{ color: theme.textSecondary }}>
+                        {item.record.clientName}
+                        {item.record.siteAddress ? ` · ${item.record.siteAddress}` : ''}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={[styles.title, { color: theme.text }]}>{item.title}</Text>
-                    <Text style={{ color: theme.textSecondary }}>
-                      {item.clientName}
-                      {item.siteAddress ? ` · ${item.siteAddress}` : ''}
+                  <View style={styles.metaRow}>
+                    <Pill label={item.kind === 'quote' ? 'Quote signed' : 'Change signed'} icon="lock-closed" tone="success" />
+                    <Text style={[styles.when, { color: theme.signed, flex: 1 }]}>
+                      Signed {item.record.signedAtUtc ? formatRelativeTime(item.record.signedAtUtc) : 'on this phone'}
+                      {item.record.customerName ? ` · ${item.record.customerName}` : ''}
                     </Text>
                   </View>
-                </View>
-                <View style={styles.metaRow}>
-                  <Pill label="Signed" icon="lock-closed" tone="success" />
-                  <Text style={[styles.when, { color: theme.signed, flex: 1 }]}>
-                    Signed {item.signedAtUtc ? formatRelativeTime(item.signedAtUtc) : 'on this phone'}
-                    {item.customerName ? ` · ${item.customerName}` : ''}
-                  </Text>
-                </View>
-                <Money style={{ color: theme.textSecondary, fontWeight: '700' }}>
-                  {formatCad(item.priceDeltaCents)} before HST
-                </Money>
-              </Surface>
-            </Tappable>
-          )}
+                  <Money style={{ color: theme.textSecondary, fontWeight: '700' }}>{amount}</Money>
+                </Surface>
+              </Tappable>
+            );
+          }}
         />
       </Screen>
       <BottomNav />

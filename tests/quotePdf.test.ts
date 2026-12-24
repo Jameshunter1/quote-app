@@ -20,6 +20,13 @@ const quote: Quote = {
   jobId: job.id,
   hstEnabled: true,
   notes: 'Includes patching',
+  status: 'draft',
+  locked: false,
+  customerName: null,
+  signatureSvg: null,
+  signedAtUtc: null,
+  signedAtLocal: null,
+  contentHash: null,
   createdAt: '2026-12-23T15:10:00.000Z',
   updatedAt: '2026-12-23T16:00:00.000Z',
 };
@@ -66,6 +73,29 @@ describe('quote PDF HTML', () => {
     expect(html).toContain('Job photo');
     expect(html).toContain('tabular-nums');
     expect(html).toContain('class="totals"');
+  });
+
+  it('includes the customer signature on a signed quote', () => {
+    const html = renderQuoteHtml({
+      job,
+      quote: {
+        ...quote,
+        status: 'signed',
+        locked: true,
+        customerName: 'Maya Chen',
+        signatureSvg: '<svg />',
+        signedAtUtc: '2026-12-23T17:00:00.000Z',
+        signedAtLocal: 'Dec 23, 2026',
+        contentHash: 'abc',
+      },
+      lines,
+      settings,
+      changeOrders: [],
+      photoHtml: '',
+      signatureHtml: '<p>Customer signature</p>',
+    });
+    expect(html).toContain('Approved and locked');
+    expect(html).toContain('Customer signature');
   });
 
   it('omits HST when the quote has tax turned off', () => {

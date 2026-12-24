@@ -22,6 +22,7 @@ import { Radius, Spacing, tabularNums } from '@/constants/theme';
 import { getQuoteForJob, getJobRunningTotalCents, listChangeOrders, listJobs, listQuoteLines } from '@/db/repository';
 import { jobActivityLine, jobScopeSummary, quoteNeedsFollowUp } from '@/domain/jobActivity';
 import { formatCad } from '@/domain/money';
+import { isQuoteLocked } from '@/domain/quoteSign';
 import type { Job } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { notice } from '@/services/notice';
@@ -118,17 +119,19 @@ export default function JobsScreen() {
         const orders = await listChangeOrders(db, job.id);
         const signed = orders.filter((order) => order.status === 'signed');
         const unsigned = orders.find((order) => order.status !== 'signed');
+        const quoteLocked = isQuoteLocked(quote);
         const status: JobStatus = signed.length > 0 ? 'Signed Changes' : quote ? 'Quoted' : 'Draft';
         const latestSigned = signed
           .map((order) => order.signedAtUtc)
           .filter((value): value is string => Boolean(value))
           .sort()
           .at(-1);
+        const awaitingSignature = Boolean(unsigned) || Boolean(quote && !quoteLocked);
         cards.push({
           ...job,
           totalCents: await getJobRunningTotalCents(db, job),
           status,
-          awaitingSignature: Boolean(unsigned),
+          awaitingSignature,
           scope: jobScopeSummary(
             job.notes,
             lines.map((line) => line.name),
@@ -136,6 +139,8 @@ export default function JobsScreen() {
           activity: jobActivityLine({
             hasQuote: Boolean(quote),
             quoteUpdatedAt: quote?.updatedAt,
+            quoteSigned: quoteLocked,
+            quoteSignedAt: quote?.signedAtUtc,
             createdAt: job.createdAt,
             awaitingSignature: Boolean(unsigned),
             unsignedSince: unsigned?.createdAt,
@@ -144,6 +149,7 @@ export default function JobsScreen() {
           followUp: quoteNeedsFollowUp({
             hasQuote: Boolean(quote),
             quoteUpdatedAt: quote?.updatedAt,
+            quoteSigned: quoteLocked,
             hasSignedChange: signed.length > 0,
             awaitingSignature: Boolean(unsigned),
           }),
@@ -261,10 +267,34 @@ export default function JobsScreen() {
           }
           renderItem={({ item }) => (
             <Surface style={styles.card}>
+              <View
+                style={[
+                  styles.accent,
+                  {
+                    backgroundColor: item.awaitingSignature
+                      ? theme.warning
+                      : item.status === 'Signed Changes' || item.status === 'Quoted'
+                        ? theme.signed
+                        : theme.accent,
+                  },
+                ]}
+              />
               <Tappable onPress={() => router.push(`/jobs/${item.id}`)} style={{ width: '100%' }}>
                 <View style={styles.cardMain}>
-                  <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
-                    <Text style={[styles.avatarLabel, { color: theme.accent }]}>{initials(item.clientName)}</Text>
+                  <View
+                    style={[
+                      styles.avatar,
+                      {
+                        backgroundColor: item.awaitingSignature ? theme.warningWash : theme.backgroundSelected,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.avatarLabel,
+                        { color: item.awaitingSignature ? theme.warning : theme.accent },
+                      ]}>
+                      {initials(item.clientName)}
+                    </Text>
                   </View>
                   <View style={styles.cardBody}>
                     <View style={styles.cardTop}>
@@ -272,7 +302,13 @@ export default function JobsScreen() {
                         {item.clientName}
                       </Text>
                       <Pill
-                        label={item.awaitingSignature ? 'Needs signature' : item.status}
+                        label={
+                          item.awaitingSignature
+                            ? 'Needs signature'
+                            : item.status === 'Quoted'
+                              ? 'Quote signed'
+                              : item.status
+                        }
                         icon={
                           item.awaitingSignature
                             ? 'create-outline'
@@ -374,7 +410,16 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   card: {
     padding: Spacing.md,
+    paddingLeft: Spacing.lg,
     gap: Spacing.md,
+    overflow: 'hidden',
+  },
+  accent: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
   },
   cardMain: {
     flexDirection: 'row',
@@ -382,9 +427,9 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -397,9 +442,9 @@ const styles = StyleSheet.create({
   quickRow: { flexDirection: 'row', gap: Spacing.sm },
   quickAction: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     borderWidth: 1,
-    borderRadius: Radius.control,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { SEED_PRICE_ITEMS } from '@/data/seedPriceItems';
 import { createId, nowIso } from '@/domain/ids';
-import { SCHEMA_SQL, SCHEMA_VERSION } from './schema';
+import { QUOTE_SIGNATURE_MIGRATION_SQL, SCHEMA_SQL, SCHEMA_VERSION } from './schema';
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -14,17 +14,16 @@ export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   if (version.user_version > SCHEMA_VERSION) {
     throw new Error('Database schema is newer than this app supports');
   }
-  if (version.user_version === SCHEMA_VERSION) {
-    await seedIfNeeded(db);
-    return;
+  if (version.user_version < SCHEMA_VERSION) {
+    await db.withTransactionAsync(async () => {
+      if (version.user_version < 1) {
+        await db.execAsync(SCHEMA_SQL);
+      } else if (version.user_version < 2) {
+        await db.execAsync(QUOTE_SIGNATURE_MIGRATION_SQL);
+      }
+      await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    });
   }
-
-  await db.withTransactionAsync(async () => {
-    if (version.user_version < 1) {
-      await db.execAsync(SCHEMA_SQL);
-    }
-    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
-  });
 
   await seedIfNeeded(db);
 }

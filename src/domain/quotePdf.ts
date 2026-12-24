@@ -63,6 +63,7 @@ export function renderQuoteHtml(input: {
   settings: AppSettings;
   changeOrders: ChangeOrder[];
   photoHtml: string;
+  signatureHtml?: string;
 }): string {
   const totals = quoteTotals(input.lines, input.quote.hstEnabled);
   const running = runningTotals(input.lines, input.quote.hstEnabled, input.changeOrders);
@@ -83,6 +84,7 @@ export function renderQuoteHtml(input: {
     <div class="banner">
       <h1>Quote ${escapeHtml(quoteNumber(input.quote))}</h1>
       <p>${escapeHtml(formatQuoteDate(input.quote.updatedAt))} · ${escapeHtml(input.settings.companyName || 'SiteProof')}</p>
+      ${input.quote.status === 'signed' ? '<p class="status">Approved and locked</p>' : ''}
     </div>
     <div class="meta">
       ${contractorBlock(input.settings)}
@@ -114,6 +116,7 @@ export function renderQuoteHtml(input: {
     ${input.quote.notes ? `<h2>Notes</h2><p>${escapeHtml(input.quote.notes)}</p>` : ''}
     <h2>Job photos</h2>
     ${input.photoHtml || '<p class="muted">No photos attached.</p>'}
+    ${input.signatureHtml ?? ''}
   </body></html>`;
 }
 

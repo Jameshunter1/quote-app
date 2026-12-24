@@ -51,6 +51,7 @@ function AppStack() {
       <Stack.Screen name="jobs/[id]/change/new" options={{ title: 'Change order' }} />
       <Stack.Screen name="jobs/[id]/change/[changeId]" options={{ title: 'Change order' }} />
       <Stack.Screen name="jobs/[id]/sign/[changeId]" options={{ title: 'Customer signature' }} />
+      <Stack.Screen name="jobs/[id]/sign-quote" options={{ title: 'Quote signature' }} />
     </Stack>
     </ThemeProvider>
   );

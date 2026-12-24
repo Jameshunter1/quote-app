@@ -39,6 +39,15 @@ describe('job activity copy', () => {
       }),
     ).toBe('Quoted 3 days ago · no reply');
     expect(
+      jobActivityLine({
+        hasQuote: true,
+        quoteUpdatedAt: '2026-12-24T14:00:00.000Z',
+        createdAt: '2026-12-24T13:00:00.000Z',
+        awaitingSignature: false,
+        now: NOW,
+      }),
+    ).toBe('Quote waiting 1 hr ago · get it signed');
+    expect(
       quoteNeedsFollowUp({
         hasQuote: true,
         quoteUpdatedAt: '2026-12-21T15:00:00.000Z',
@@ -51,6 +60,7 @@ describe('job activity copy', () => {
       quoteNeedsFollowUp({
         hasQuote: true,
         quoteUpdatedAt: '2026-12-24T12:00:00.000Z',
+        quoteSigned: true,
         hasSignedChange: false,
         awaitingSignature: false,
         now: NOW,

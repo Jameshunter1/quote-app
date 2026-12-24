@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { Icon } from '@/components/Icon';
@@ -33,6 +34,7 @@ import {
 } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import { runningTotals } from '@/domain/quoteMath';
+import { isQuoteLocked } from '@/domain/quoteSign';
 import type { AppSettings, ChangeOrder, Job, JobPhoto, Quote, QuoteLineItem } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { quoteExportActions } from '@/services/exportActions';
@@ -76,8 +78,9 @@ export default function JobDetailScreen() {
 
   const totals = runningTotals(lines, quote?.hstEnabled ?? job.hstEnabled, orders);
   const unsigned = orders.find((order) => order.status !== 'signed');
+  const quoteLocked = isQuoteLocked(quote);
   const quoteDone = Boolean(quote);
-  const proofDone = orders.some((order) => order.status === 'signed') && !unsigned;
+  const proofDone = quoteLocked && !unsigned;
 
   function openExport() {
     if (!quote) {
@@ -94,13 +97,19 @@ export default function JobDetailScreen() {
 
   const nextAction = !quote
     ? { label: 'Build the quote', icon: 'document-text-outline' as const, onPress: () => router.push(`/jobs/${job.id}/quote`) }
-    : unsigned
+    : !quoteLocked
       ? {
-          label: 'Get the change signed',
+          label: 'Get the quote signed',
           icon: 'create-outline' as const,
-          onPress: () => router.push(`/jobs/${job.id}/change/${unsigned.id}`),
+          onPress: () => router.push(`/jobs/${job.id}/sign-quote`),
         }
-      : { label: 'Save & Export', icon: 'share-outline' as const, onPress: openExport };
+      : unsigned
+        ? {
+            label: 'Get the change signed',
+            icon: 'create-outline' as const,
+            onPress: () => router.push(`/jobs/${job.id}/change/${unsigned.id}`),
+          }
+        : { label: 'Save & Export', icon: 'share-outline' as const, onPress: openExport };
 
   const steps = [
     { label: 'Details', done: true },
@@ -196,13 +205,13 @@ export default function JobDetailScreen() {
           {quote ? (
             <View style={{ flex: 1 }}>
               <SecondaryButton
-                label="Edit quote"
-                icon="create-outline"
+                label={quoteLocked ? 'View quote' : 'Edit quote'}
+                icon={quoteLocked ? 'document-text-outline' : 'create-outline'}
                 onPress={() => router.push(`/jobs/${job.id}/quote`)}
               />
             </View>
           ) : null}
-          {quote && unsigned ? (
+          {quote && (!quoteLocked || unsigned) ? (
             <View style={{ flex: 1 }}>
               <SecondaryButton label="Save & Export" icon="share-outline" onPress={openExport} />
             </View>
@@ -235,9 +244,9 @@ export default function JobDetailScreen() {
               </View>
               <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>Original quote</Text>
               <Pill
-                label={quote ? 'Quoted' : 'Draft'}
-                icon={quote ? 'checkmark-circle' : 'time-outline'}
-                tone={quote ? 'quote' : 'warning'}
+                label={quoteLocked ? 'Quote signed' : quote ? 'Needs signature' : 'Draft'}
+                icon={quoteLocked ? 'lock-closed' : quote ? 'create-outline' : 'time-outline'}
+                tone={quoteLocked ? 'success' : quote ? 'warning' : 'warning'}
               />
             </View>
             <Money style={{ color: theme.textSecondary }}>
@@ -245,6 +254,18 @@ export default function JobDetailScreen() {
                 ? `${lines.length} line ${lines.length === 1 ? 'item' : 'items'} · ${formatCad(totals.quote.totalCents)}`
                 : 'No quote saved yet. Tap to build it.'}
             </Money>
+            {quoteLocked && quote?.signatureSvg ? (
+              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
+                <SvgXml xml={quote.signatureSvg} width="100%" height={120} />
+              </View>
+            ) : null}
+            {quoteLocked ? (
+              <Text style={{ color: theme.signed, fontWeight: '800' }}>
+                Signed by {quote?.customerName} · {quote?.signedAtLocal}
+              </Text>
+            ) : quote ? (
+              <Text style={{ color: theme.warning, fontWeight: '800' }}>Hand the phone over to lock this quote.</Text>
+            ) : null}
           </Card>
         </Tappable>
         {orders.length === 0 ? (
