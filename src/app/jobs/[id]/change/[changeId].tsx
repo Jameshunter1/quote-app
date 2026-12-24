@@ -233,6 +233,7 @@ export default function ChangeOrderDetailScreen() {
       {locked ? (
         <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
           <PrimaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
+          <SecondaryButton label="Back to job" icon="arrow-back" onPress={() => router.replace(`/jobs/${id}`)} />
         </View>
       ) : (
         <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>

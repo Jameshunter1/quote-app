@@ -105,12 +105,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   close: {
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
   },
   closeLabel: {

@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
-import { addChangeOrderPhoto, createChangeOrder, getJob } from '@/db/repository';
+import { Card, ErrorText, Field, MissingState, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { addChangeOrderPhoto, createChangeOrder, getJob, getQuoteForJob } from '@/db/repository';
 import { applyHst, formatCad, parseMoneyInput } from '@/domain/money';
+import { canCreateChangeOrder } from '@/domain/quoteSign';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
 
@@ -43,15 +44,21 @@ export default function NewChangeOrderScreen() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [hstEnabled, setHstEnabled] = useState(true);
+  const [quoteSigned, setQuoteSigned] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const theme = useTheme();
   const deltaCents = parseMoneyInput(delta);
   const preview = deltaCents === null ? null : applyHst(deltaCents, hstEnabled);
 
   useEffect(() => {
     if (!id) return;
-    getJob(db, id).then((job) => {
+    (async () => {
+      const job = await getJob(db, id);
+      const quote = await getQuoteForJob(db, id);
       if (job) setHstEnabled(job.hstEnabled);
-    });
+      setQuoteSigned(canCreateChangeOrder(quote));
+      setLoaded(true);
+    })();
   }, [db, id]);
 
   async function save(next: 'draft' | 'sign') {
@@ -64,17 +71,42 @@ export default function NewChangeOrderScreen() {
       setError('Enter a positive extra or a negative credit, in Canadian dollars.');
       return;
     }
-    const order = await createChangeOrder(db, {
-      jobId: id,
-      title: title.trim(),
-      description: description.trim(),
-      priceDeltaCents,
-    });
-    for (const uri of photos) {
-      await addChangeOrderPhoto(db, order.id, uri);
+    try {
+      const order = await createChangeOrder(db, {
+        jobId: id,
+        title: title.trim(),
+        description: description.trim(),
+        priceDeltaCents,
+      });
+      for (const uri of photos) {
+        await addChangeOrderPhoto(db, order.id, uri);
+      }
+      refresh();
+      router.replace(next === 'sign' ? `/jobs/${id}/sign/${order.id}` : `/jobs/${id}/change/${order.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save this change order.');
     }
-    refresh();
-    router.replace(next === 'sign' ? `/jobs/${id}/sign/${order.id}` : `/jobs/${id}/change/${order.id}`);
+  }
+
+  if (!loaded) {
+    return (
+      <Screen>
+        <Subtitle>Loading job…</Subtitle>
+      </Screen>
+    );
+  }
+
+  if (!id || !quoteSigned) {
+    return (
+      <Screen>
+        <MissingState
+          title="Sign the quote first"
+          body="Change orders attach to a signed quote so the extra stays easy to prove."
+          actionLabel="Back to job"
+          onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+        />
+      </Screen>
+    );
   }
 
   return (
@@ -133,7 +165,7 @@ export default function NewChangeOrderScreen() {
           </Card>
           <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
         </ScrollView>
-        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 12, flexShrink: 0 }}>
           <ErrorText>{error}</ErrorText>
           <PrimaryButton label="Save and get signature" icon="create-outline" onPress={() => save('sign')} />
           <SecondaryButton label="Save draft change order" icon="save-outline" onPress={() => save('draft')} />

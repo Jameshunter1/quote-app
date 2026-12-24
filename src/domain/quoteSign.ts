@@ -11,6 +11,10 @@ export function isQuoteLocked(quote: Pick<Quote, 'status' | 'locked'> | null | u
   return Boolean(quote && (quote.locked || quote.status === 'signed'));
 }
 
+export function canCreateChangeOrder(quote: Pick<Quote, 'status' | 'locked'> | null | undefined): boolean {
+  return isQuoteLocked(quote);
+}
+
 export function assertQuoteMutable(quote: Pick<Quote, 'status' | 'locked'> | null | undefined): void {
   if (isQuoteLocked(quote)) {
     throw new QuoteLockedError();

@@ -7,6 +7,7 @@ import { SignaturePad } from '@/components/SignaturePad';
 import { ErrorText, Field, HeroCard, MissingState, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
 import { buildSignatureCapture, getChangeOrder, getJob, getQuoteForJob, signAndLockChangeOrder } from '@/db/repository';
 import { applyHst, formatCad } from '@/domain/money';
+import { isQuoteLocked } from '@/domain/quoteSign';
 import type { ChangeOrder, Job } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
@@ -19,6 +20,7 @@ export default function SignChangeOrderScreen() {
   const [order, setOrder] = useState<ChangeOrder | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [hstEnabled, setHstEnabled] = useState(true);
+  const [quoteSigned, setQuoteSigned] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [signatureSvg, setSignatureSvg] = useState('');
   const [hasInk, setHasInk] = useState(false);
@@ -35,6 +37,7 @@ export default function SignChangeOrderScreen() {
         const nextJob = await getJob(db, id);
         const quote = await getQuoteForJob(db, id);
         setJob(nextJob);
+        setQuoteSigned(isQuoteLocked(quote));
         setHstEnabled(quote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
         if (nextJob?.clientName) {
           setCustomerName(nextJob.clientName);
@@ -88,6 +91,19 @@ export default function SignChangeOrderScreen() {
           label="View proof"
           icon="lock-closed"
           onPress={() => router.replace(`/jobs/${id}/change/${changeId}`)}
+        />
+      </Screen>
+    );
+  }
+
+  if (!quoteSigned) {
+    return (
+      <Screen>
+        <MissingState
+          title="Sign the quote first"
+          body="Lock the original quote before the customer signs a change order."
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${id}`)}
         />
       </Screen>
     );

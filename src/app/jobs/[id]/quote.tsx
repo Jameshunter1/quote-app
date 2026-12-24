@@ -350,7 +350,7 @@ export default function QuoteScreen() {
       <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}
           keyboardShouldPersistTaps="handled">
           {job ? <Title>{job.clientName}</Title> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     width: 0,
-    minHeight: 40,
+    minHeight: 44,
     borderBottomWidth: 1,
     fontSize: 16,
     fontWeight: '700',
@@ -567,8 +567,8 @@ const styles = StyleSheet.create({
   },
   lineTotal: { fontSize: 16, fontWeight: '800', flexShrink: 0 },
   iconButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     flexShrink: 0,
     borderWidth: 1,
     borderRadius: Radius.control,
@@ -580,16 +580,16 @@ const styles = StyleSheet.create({
   controlLabel: { fontSize: 12, fontWeight: '700', lineHeight: 16 },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepper: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
   qtyInput: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderWidth: 1,
     borderRadius: Radius.control,
     textAlign: 'center',
@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
   },
   miniField: { flexGrow: 1, flexBasis: 96, minWidth: 0, maxWidth: '100%', gap: 6 },
   miniInput: {
-    height: 40,
+    height: 44,
     width: '100%',
     minWidth: 0,
     borderWidth: 1,
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   priceWrap: {
-    height: 40,
+    height: 44,
     width: '100%',
     minWidth: 0,
     overflow: 'hidden',

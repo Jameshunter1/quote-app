@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   QuoteLockedError,
+  canCreateChangeOrder,
   canonicalQuotePayload,
   isQuoteLocked,
   signQuote,
@@ -84,5 +85,17 @@ describe('signed quote immutability', () => {
         'def',
       ),
     ).toThrow(QuoteLockedError);
+  });
+
+  it('allows change orders only after the quote is signed', () => {
+    expect(canCreateChangeOrder(null)).toBe(false);
+    expect(canCreateChangeOrder(draft)).toBe(false);
+    expect(
+      canCreateChangeOrder({
+        ...draft,
+        status: 'signed',
+        locked: true,
+      }),
+    ).toBe(true);
   });
 });

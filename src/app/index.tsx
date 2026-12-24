@@ -234,7 +234,7 @@ export default function JobsScreen() {
                 <Text style={[styles.nudgeTitle, { color: theme.warning }]}>
                   {followUps.length === 1 ? 'Follow up on this job' : `${followUps.length} jobs need a follow-up`}
                 </Text>
-                <Text style={{ color: theme.text, fontWeight: '700' }} numberOfLines={2}>
+                <Text style={{ color: theme.text, fontWeight: '700' }}>
                   {followUps[0].clientName} · {followUps[0].activity}
                 </Text>
               </View>
@@ -335,18 +335,15 @@ export default function JobsScreen() {
                         }
                       />
                     </View>
-                    <Text style={[styles.scope, { color: theme.text }]} numberOfLines={1}>
-                      {item.scope}
-                    </Text>
+                    <Text style={[styles.scope, { color: theme.text }]}>{item.scope}</Text>
                     <Text
                       style={[
                         styles.activity,
                         { color: item.followUp || item.awaitingSignature ? theme.warning : theme.quote },
-                      ]}
-                      numberOfLines={2}>
+                      ]}>
                       {item.activity}
                     </Text>
-                    <Text style={{ color: theme.textSecondary, fontSize: 13 }} numberOfLines={1}>
+                    <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
                       {item.siteAddress || 'No site address yet'}
                     </Text>
                     <Money style={{ color: theme.textSecondary, fontSize: 13, fontWeight: '700' }}>

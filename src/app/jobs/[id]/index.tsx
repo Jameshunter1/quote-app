@@ -256,24 +256,19 @@ export default function JobDetailScreen() {
             </View>
           ) : null}
         </View>
-        <View style={styles.actions}>
-          <View style={{ flex: 1 }}>
-            <SecondaryButton
-              label="Log a change"
-              icon="add-circle-outline"
-              onPress={() => router.push(`/jobs/${job.id}/change/new`)}
-            />
-          </View>
-          {quoteLocked ? null : (
-            <View style={{ flex: 1 }}>
-              <SecondaryButton
-                label="AI draft"
-                icon="sparkles-outline"
-                onPress={() => router.push(`/jobs/${job.id}/ai-draft`)}
-              />
-            </View>
-          )}
-        </View>
+        {quoteLocked ? (
+          <SecondaryButton
+            label="Log a change"
+            icon="add-circle-outline"
+            onPress={() => router.push(`/jobs/${job.id}/change/new`)}
+          />
+        ) : (
+          <SecondaryButton
+            label="AI draft"
+            icon="sparkles-outline"
+            onPress={() => router.push(`/jobs/${job.id}/ai-draft`)}
+          />
+        )}
         <SecondaryButton label="Edit job" icon="pencil-outline" onPress={() => router.push(`/jobs/${job.id}/edit`)} />
 
         <SectionLabel>Timeline</SectionLabel>
@@ -365,6 +360,7 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: Spacing.sm },
   step: {
     flex: 1,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingVertical: Spacing.sm,
@@ -378,7 +374,7 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: 13, fontWeight: '800' },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   contact: {
-    minHeight: 40,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.md,
@@ -388,8 +384,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconAction: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',

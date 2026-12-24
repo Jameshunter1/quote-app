@@ -43,7 +43,13 @@ function AppStack() {
             accessibilityLabel="Go back"
             hitSlop={8}
             onPress={() => (canGoBack ? router.back() : router.replace('/'))}
-            style={{ paddingHorizontal: 4, paddingVertical: 4 }}>
+            style={{
+              minWidth: 44,
+              minHeight: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginLeft: 4,
+            }}>
             <Icon name="chevron-back" size={24} color={typeof tintColor === 'string' ? tintColor : theme.text} />
           </Pressable>
         ),

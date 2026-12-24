@@ -9,7 +9,7 @@ import {
 import { sha256Hex } from '@/domain/hash';
 import { createId, formatLocalTimestamp, nowIso } from '@/domain/ids';
 import { runningTotals } from '@/domain/quoteMath';
-import { assertQuoteMutable, canonicalQuotePayload, signQuote } from '@/domain/quoteSign';
+import { assertQuoteMutable, canCreateChangeOrder, canonicalQuotePayload, isQuoteLocked, signQuote } from '@/domain/quoteSign';
 import { createOutboxItem } from '@/domain/syncQueue';
 import type {
   AppSettings,
@@ -403,6 +403,10 @@ export async function createChangeOrder(
   db: SQLiteDatabase,
   input: { jobId: string; title: string; description: string; priceDeltaCents: number },
 ): Promise<ChangeOrder> {
+  const quote = await getQuoteForJob(db, input.jobId);
+  if (!canCreateChangeOrder(quote)) {
+    throw new Error('Sign the quote before logging a change.');
+  }
   const now = nowIso();
   const order: ChangeOrder = {
     id: createId(),
@@ -498,6 +502,10 @@ export async function signAndLockChangeOrder(
   const current = await getChangeOrder(db, id);
   if (!current) {
     throw new Error('Change order not found');
+  }
+  const quote = await getQuoteForJob(db, current.jobId);
+  if (!isQuoteLocked(quote)) {
+    throw new Error('Sign the quote before locking a change order.');
   }
   const photos = await listChangeOrderPhotos(db, id);
   const signedPreview = signChangeOrder(current, photos, signature, 'pending');
