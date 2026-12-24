@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
 
@@ -9,10 +10,10 @@ export function SyncBadge() {
   const color =
     syncStatus === 'Offline' ? theme.offline : syncStatus === 'Pending Sync' ? theme.pending : theme.synced;
   const wash =
-    syncStatus === 'Offline' ? '#FDE8EE' : syncStatus === 'Pending Sync' ? '#FDE8D8' : '#E5F4EA';
+    syncStatus === 'Offline' ? '#FEF2F2' : syncStatus === 'Pending Sync' ? '#FFFBEB' : '#F0FDF4';
 
   return (
-    <View style={[styles.badge, { backgroundColor: wash, borderColor: color }]}>
+    <View style={[styles.badge, { backgroundColor: wash, borderColor: theme.border }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
       <View>
         <Text style={[styles.label, { color }]}>{syncStatus}</Text>
@@ -28,17 +29,17 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderRadius: 16,
+    gap: Spacing.sm,
+    borderRadius: Radius.card,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
     alignSelf: 'flex-start',
   },
   dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   label: {
     fontSize: 13,

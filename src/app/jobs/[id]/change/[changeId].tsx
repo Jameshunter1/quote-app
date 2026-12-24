@@ -6,7 +6,6 @@ import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { FadeSlideIn } from '@/components/motion';
 import { Card, Field, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
@@ -92,7 +91,7 @@ export default function ChangeOrderDetailScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         <Pill label={locked ? 'Signed and locked' : 'Draft'} tone={locked ? 'locked' : 'warning'} />
         <Subtitle>
           {locked
@@ -100,7 +99,6 @@ export default function ChangeOrderDetailScreen() {
             : 'Review the draft, then hand the phone to the customer for a signature.'}
         </Subtitle>
         {locked ? (
-          <FadeSlideIn>
             <Card>
               <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
               <Text style={{ color: theme.text }}>{order.description}</Text>
@@ -112,7 +110,6 @@ export default function ChangeOrderDetailScreen() {
               {order.signatureSvg ? <SvgXml xml={order.signatureSvg} width="100%" height={160} /> : null}
               <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
             </Card>
-          </FadeSlideIn>
         ) : (
           <>
             <Field label="What changed" value={title} onChangeText={setTitle} />

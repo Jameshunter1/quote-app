@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
@@ -7,8 +6,19 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { SyncBadge } from '@/components/SyncBadge';
-import { AnimatedMoney, FadeSlideIn, PressScale } from '@/components/motion';
-import { Body, Card, Pill, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, Title } from '@/components/ui';
+import {
+  Body,
+  Card,
+  Pill,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  SectionLabel,
+  Subtitle,
+  Tappable,
+  Title,
+} from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   addJobPhoto,
   getJob,
@@ -80,30 +90,28 @@ export default function JobDetailScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 48 }}>
-        <FadeSlideIn>
-          <View style={styles.row}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Title>{job.clientName}</Title>
-              <Subtitle>{job.siteAddress || 'No site address yet'}</Subtitle>
-            </View>
-            <SyncBadge />
+      <ScrollView contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.xxl }}>
+        <View style={styles.row}>
+          <View style={{ flex: 1, gap: Spacing.xs }}>
+            <Title>{job.clientName}</Title>
+            <Subtitle>{job.siteAddress || 'No site address yet'}</Subtitle>
           </View>
-        </FadeSlideIn>
+          <SyncBadge />
+        </View>
         <Body>
           {job.clientPhone || 'No phone'} · {job.clientEmail || 'No email'}
         </Body>
         {job.notes ? <Body>{job.notes}</Body> : null}
 
-        <LinearGradient colors={[theme.ink, theme.inkSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.hero, { backgroundColor: theme.ink }]}>
           <Text style={styles.totalLabel}>Live running total</Text>
-          <AnimatedMoney value={formatCad(totals.runningTotalCents)} style={styles.total} />
+          <Text style={styles.total}>{formatCad(totals.runningTotalCents)}</Text>
           <Text style={styles.totalMeta}>
             Quote {formatCad(totals.quote.totalCents)}
             {quote?.hstEnabled ?? job.hstEnabled ? ' incl. 13% HST' : ''} · Signed changes{' '}
             {formatCad(totals.signedChangeTotalCents)}
           </Text>
-        </LinearGradient>
+        </View>
 
         <PrimaryButton label={nextAction.label} onPress={nextAction.onPress} />
         <View style={styles.actions}>
@@ -129,40 +137,36 @@ export default function JobDetailScreen() {
         <SecondaryButton label="Edit job" onPress={() => router.push(`/jobs/${job.id}/edit`)} />
 
         <SectionLabel>Timeline</SectionLabel>
-        <FadeSlideIn index={1}>
-          <Card>
-            <View style={styles.cardTop}>
-              <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>Original quote</Text>
-              <Pill label={quote ? 'Saved' : 'Not started'} tone={quote ? 'quote' : 'warning'} />
-            </View>
-            <Text style={{ color: theme.textSecondary }}>
-              {quote
-                ? `${lines.length} line ${lines.length === 1 ? 'item' : 'items'} · ${formatCad(totals.quote.totalCents)}`
-                : 'No quote saved yet'}
-            </Text>
-          </Card>
-        </FadeSlideIn>
+        <Card>
+          <View style={styles.cardTop}>
+            <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>Original quote</Text>
+            <Pill label={quote ? 'Saved' : 'Not started'} tone={quote ? 'quote' : 'warning'} />
+          </View>
+          <Text style={{ color: theme.textSecondary }}>
+            {quote
+              ? `${lines.length} line ${lines.length === 1 ? 'item' : 'items'} · ${formatCad(totals.quote.totalCents)}`
+              : 'No quote saved yet'}
+          </Text>
+        </Card>
         {orders.length === 0 ? (
           <Subtitle>No change orders yet. Log an extra or credit when the job changes.</Subtitle>
         ) : (
-          orders.map((order, index) => (
-            <FadeSlideIn key={order.id} index={index + 2}>
-              <PressScale onPress={() => router.push(`/jobs/${job.id}/change/${order.id}`)}>
-                <Card>
-                  <View style={styles.cardTop}>
-                    <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>{order.title}</Text>
-                    <Pill
-                      label={order.status === 'signed' ? 'Signed' : 'Needs signature'}
-                      tone={order.status === 'signed' ? 'locked' : 'warning'}
-                    />
-                  </View>
-                  <Text style={{ color: theme.textSecondary }}>
-                    {order.status === 'signed' ? 'Locked proof record' : 'Draft, still editable'} ·{' '}
-                    {formatCad(order.priceDeltaCents)} before HST
-                  </Text>
-                </Card>
-              </PressScale>
-            </FadeSlideIn>
+          orders.map((order) => (
+            <Tappable key={order.id} onPress={() => router.push(`/jobs/${job.id}/change/${order.id}`)}>
+              <Card>
+                <View style={styles.cardTop}>
+                  <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>{order.title}</Text>
+                  <Pill
+                    label={order.status === 'signed' ? 'Signed' : 'Needs signature'}
+                    tone={order.status === 'signed' ? 'locked' : 'warning'}
+                  />
+                </View>
+                <Text style={{ color: theme.textSecondary }}>
+                  {order.status === 'signed' ? 'Locked proof record' : 'Draft, still editable'} ·{' '}
+                  {formatCad(order.priceDeltaCents)} before HST
+                </Text>
+              </Card>
+            </Tappable>
           ))
         )}
 
@@ -189,12 +193,12 @@ export default function JobDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  hero: { borderRadius: 22, padding: 18, gap: 6 },
-  totalLabel: { color: '#D6D3D1', fontSize: 14, fontWeight: '700' },
-  total: { color: '#FFFFFF', fontSize: 34, fontWeight: '800' },
-  totalMeta: { color: '#E7E5E4', fontSize: 14, lineHeight: 20 },
-  actions: { flexDirection: 'row', gap: 10 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },
+  hero: { borderRadius: Radius.card, padding: Spacing.xl, gap: Spacing.sm },
+  totalLabel: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
+  total: { color: '#FFFFFF', fontSize: 32, fontWeight: '800' },
+  totalMeta: { color: '#E2E8F0', fontSize: 14, lineHeight: 20 },
+  actions: { flexDirection: 'row', gap: Spacing.sm },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   itemTitle: { fontSize: 18, fontWeight: '800' },
 });

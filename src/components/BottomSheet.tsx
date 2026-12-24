@@ -1,12 +1,10 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { PressScale } from '@/components/motion';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Motion } from '@/constants/theme';
+import { Tappable } from '@/components/ui';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useReducedMotion } from '@/motion/useReducedMotion';
 
 export function BottomSheet({
   visible,
@@ -21,52 +19,31 @@ export function BottomSheet({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const reduced = useReducedMotion();
-  const translateY = useSharedValue(360);
-  const overlay = useSharedValue(0);
-
-  useEffect(() => {
-    if (visible) {
-      translateY.set(reduced ? 0 : withSpring(0, { damping: 20, stiffness: 240 }));
-      overlay.set(withTiming(1, { duration: reduced ? 0 : Motion.base }));
-      return;
-    }
-    translateY.set(reduced ? 360 : withTiming(360, { duration: Motion.fast }));
-    overlay.set(withTiming(0, { duration: reduced ? 0 : Motion.fast }));
-  }, [overlay, reduced, translateY, visible]);
-
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
-  const overlayStyle = useAnimatedStyle(() => ({
-    opacity: overlay.value,
-  }));
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
-          <Animated.View style={[styles.overlay, overlayStyle]} />
+          <View style={styles.overlay} />
         </Pressable>
-        <Animated.View
+        <View
           style={[
             styles.sheet,
-            sheetStyle,
             {
               backgroundColor: theme.backgroundElement,
               borderColor: theme.border,
-              paddingBottom: Math.max(insets.bottom, 16),
+              paddingBottom: Math.max(insets.bottom, Spacing.lg),
             },
           ]}>
           <View style={[styles.handle, { backgroundColor: theme.border }]} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: theme.text, flex: 1 }]}>{title}</Text>
-            <PressScale accessibilityRole="button" onPress={onClose} style={[styles.close, { borderColor: theme.border }]}>
+            <Tappable accessibilityRole="button" onPress={onClose} style={[styles.close, { borderColor: theme.border }]}>
               <Text style={[styles.closeLabel, { color: theme.text }]}>Close</Text>
-            </PressScale>
+            </Tappable>
           </View>
-          {children}
-        </Animated.View>
+          <View style={styles.body}>{children}</View>
+        </View>
       </View>
     </Modal>
   );
@@ -76,40 +53,49 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: 'flex-end',
+    alignItems: 'center',
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(22, 53, 46, 0.38)',
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    borderTopLeftRadius: Radius.card,
+    borderTopRightRadius: Radius.card,
     borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    gap: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    gap: Spacing.md,
     maxHeight: '86%',
+  },
+  body: {
+    flexShrink: 1,
+    minHeight: 0,
+    gap: Spacing.md,
   },
   handle: {
     alignSelf: 'center',
-    width: 44,
-    height: 5,
+    width: 40,
+    height: 4,
     borderRadius: 999,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.md,
   },
   title: {
     fontSize: 20,
     fontWeight: '800',
   },
   close: {
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
   },
   closeLabel: {
     fontSize: 14,

@@ -25,7 +25,7 @@ function AppStack() {
         headerShadowVisible: false,
         headerBackTitle: 'Back',
         contentStyle: { backgroundColor: theme.background },
-        animation: 'fade_from_bottom',
+        animation: 'none',
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="price-list" options={{ headerShown: false }} />
@@ -50,8 +50,10 @@ export default function RootLayout() {
     }
     const style = document.createElement('style');
     style.setAttribute('data-siteproof-focus', 'true');
-    style.textContent =
-      'input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }';
+    style.textContent = [
+      'input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }',
+      '[role="switch"], [role="switch"] * { transition: none !important; animation: none !important; }',
+    ].join('\n');
     document.head.appendChild(style);
     return () => {
       style.remove();

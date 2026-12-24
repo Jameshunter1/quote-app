@@ -5,8 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { ExportSheet } from '@/components/ExportSheet';
-import { AnimatedMoney, FadeSlideIn, PressScale } from '@/components/motion';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, ToggleRow } from '@/components/ui';
+import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, Tappable, ToggleRow } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   getJob,
   getQuoteForJob,
@@ -187,26 +187,30 @@ export default function QuoteScreen() {
 
   return (
     <Screen style={{ paddingBottom: 0 }}>
-      <View style={{ flex: 1, minHeight: 0 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
-        <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
-        {lines.length === 0 ? (
-          <Card>
-            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>No lines yet</Text>
-            <Subtitle>Start with a saved price item, or add a custom line for this job.</Subtitle>
-          </Card>
-        ) : null}
-        {lines.map((line, index) => (
-          <FadeSlideIn key={line.key} index={index}>
+      <View style={{ flex: 1, minHeight: 0, gap: Spacing.md, overflow: 'hidden' }}>
+        <ScrollView
+          style={{ flex: 1, minHeight: 0 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}
+          keyboardShouldPersistTaps="handled">
+          <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
+          <PrimaryButton label="Add from price list" onPress={() => setShowPicker(true)} />
+          <SecondaryButton label="Add custom line" onPress={addCustom} />
+          {lines.length === 0 ? (
             <Card>
+              <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>No lines yet</Text>
+              <Subtitle>Start with a saved price item, or add a custom line for this job.</Subtitle>
+            </Card>
+          ) : null}
+          {lines.map((line, index) => (
+            <Card key={line.key}>
               <Field label="Item" value={line.name} onChangeText={(value) => updateLine(index, { name: value })} />
               <View style={styles.qtyRow}>
-                <PressScale
+                <Tappable
                   accessibilityRole="button"
                   onPress={() => bumpQuantity(index, -1)}
-                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
+                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
                   <Text style={[styles.stepperLabel, { color: theme.text }]}>−</Text>
-                </PressScale>
+                </Tappable>
                 <View style={{ flex: 1 }}>
                   <Field
                     label="Qty"
@@ -215,14 +219,14 @@ export default function QuoteScreen() {
                     onChangeText={(value) => updateLine(index, { quantity: value })}
                   />
                 </View>
-                <PressScale
+                <Tappable
                   accessibilityRole="button"
                   onPress={() => bumpQuantity(index, 1)}
-                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.backgroundSelected }]}>
+                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
                   <Text style={[styles.stepperLabel, { color: theme.text }]}>+</Text>
-                </PressScale>
+                </Tappable>
               </View>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
                 <View style={{ flex: 1 }}>
                   <Field label="Unit" value={line.unit} onChangeText={(value) => updateLine(index, { unit: value })} />
                 </View>
@@ -243,83 +247,74 @@ export default function QuoteScreen() {
                 onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
               />
             </Card>
-          </FadeSlideIn>
-        ))}
-        <PrimaryButton label="Add from price list" onPress={() => setShowPicker(true)} />
-        <SecondaryButton label="Add custom line" onPress={addCustom} />
-        <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
-        <ToggleRow
-          label="Apply Ontario HST (13%)"
-          hint="HST is calculated on the quote subtotal."
-          value={hstEnabled}
-          onValueChange={setHstEnabled}
-        />
-      </ScrollView>
-      <View style={[styles.footer, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-        <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
-          Subtotal {formatCad(totals.subtotalCents)} · HST {formatCad(totals.hstCents)}
-        </Text>
-        <AnimatedMoney value={formatCad(totals.totalCents)} style={{ color: theme.ink, fontSize: 26, fontWeight: '800' }} />
-        {status ? <Text style={{ color: theme.ink, fontWeight: '800' }}>{status}</Text> : null}
-        <PrimaryButton label="Save quote" onPress={save} />
-        <SecondaryButton label="Save & Export" onPress={openExport} />
-      </View>
-      <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
-        <Field
-          label="Search price list"
-          value={pickerQuery}
-          onChangeText={setPickerQuery}
-          placeholder="Labour, pot light, sod…"
-        />
-        <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-          {visibleItems.map((item, index) => (
-            <FadeSlideIn key={item.id} index={index}>
-              <PressScale onPress={() => addFromPriceItem(item)}>
+          ))}
+          <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
+          <ToggleRow
+            label="Apply Ontario HST (13%)"
+            hint="HST is calculated on the quote subtotal."
+            value={hstEnabled}
+            onValueChange={setHstEnabled}
+          />
+        </ScrollView>
+        <View style={[styles.footer, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+            Subtotal {formatCad(totals.subtotalCents)} · HST {formatCad(totals.hstCents)}
+          </Text>
+          <Text style={{ color: theme.ink, fontSize: 26, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Text>
+          {status ? <Text style={{ color: theme.ink, fontWeight: '800' }}>{status}</Text> : null}
+          <PrimaryButton label="Save quote" onPress={save} />
+          <SecondaryButton label="Save & Export" onPress={openExport} />
+        </View>
+        <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
+          <Field
+            label="Search price list"
+            value={pickerQuery}
+            onChangeText={setPickerQuery}
+            placeholder="Labour, pot light, sod…"
+          />
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.md }}>
+            {visibleItems.map((item) => (
+              <Tappable key={item.id} onPress={() => addFromPriceItem(item)}>
                 <Card>
                   <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
                   <Text style={{ color: theme.textSecondary }}>
                     {item.category} · {formatCad(item.defaultRateCents)} / {item.unit}
                   </Text>
                 </Card>
-              </PressScale>
-            </FadeSlideIn>
-          ))}
-        </ScrollView>
-      </BottomSheet>
-      {exportInput ? (
-        <ExportSheet
-          visible={showExport}
-          title="Save & Export quote"
-          onClose={() => setShowExport(false)}
-          actions={quoteExportActions(exportInput)}
-        />
-      ) : null}
+              </Tappable>
+            ))}
+          </ScrollView>
+        </BottomSheet>
+        {exportInput ? (
+          <ExportSheet
+            visible={showExport}
+            title="Save & Export quote"
+            onClose={() => setShowExport(false)}
+            actions={quoteExportActions(exportInput)}
+          />
+        ) : null}
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  qtyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  qtyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
   stepper: {
     width: 52,
-    height: 54,
-    borderWidth: 1.5,
-    borderRadius: 14,
+    height: 52,
+    borderWidth: 1,
+    borderRadius: Radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperLabel: { fontSize: 28, fontWeight: '700', lineHeight: 30 },
   footer: {
-    gap: 8,
-    borderTopWidth: 1,
-    borderRadius: 18,
-    padding: 12,
-    marginBottom: 8,
+    gap: Spacing.sm,
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
     flexShrink: 0,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
 });

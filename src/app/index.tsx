@@ -5,8 +5,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
-import { FadeSlideIn, PressScale } from '@/components/motion';
-import { Card, Field, Pill, PrimaryButton, Screen, Subtitle, Title } from '@/components/ui';
+import { Card, Field, Pill, PrimaryButton, Screen, Subtitle, Tappable, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { getJobRunningTotalCents, listJobs } from '@/db/repository';
 import { formatCad } from '@/domain/money';
@@ -48,12 +47,12 @@ export default function JobsScreen() {
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
         <View style={styles.header}>
-          <View style={{ flex: 1, gap: 6 }}>
+          <View style={styles.brandRow}>
             <Text style={[styles.brand, { color: theme.accent }]}>SITEPROOF</Text>
-            <Title>Jobs</Title>
-            <Subtitle>Quote on site. Sign the change before you leave.</Subtitle>
+            <SyncBadge />
           </View>
-          <SyncBadge />
+          <Title>Jobs</Title>
+          <Subtitle>Quote on site. Sign the change before you leave.</Subtitle>
         </View>
         <PrimaryButton label="Start a new job" onPress={() => router.push('/jobs/new')} />
         <Field
@@ -67,7 +66,7 @@ export default function JobsScreen() {
           data={filtered}
           keyExtractor={(item) => item.id}
           style={{ flex: 1 }}
-          contentContainerStyle={{ gap: Spacing.two, paddingBottom: 24 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}
           ListEmptyComponent={
             <Card>
               <Text style={[styles.jobName, { color: theme.text }]}>
@@ -80,21 +79,19 @@ export default function JobsScreen() {
               </Subtitle>
             </Card>
           }
-          renderItem={({ item, index }) => (
-            <FadeSlideIn index={index}>
-              <PressScale onPress={() => router.push(`/jobs/${item.id}`)}>
-                <Card>
-                  <View style={styles.cardTop}>
-                    <Text style={[styles.jobName, { color: theme.text, flex: 1 }]}>{item.clientName}</Text>
-                    <Pill label={item.hstEnabled ? 'HST on' : 'No HST'} tone={item.hstEnabled ? 'success' : 'neutral'} />
-                  </View>
-                  <Text style={{ color: theme.textSecondary, fontSize: 16 }}>{item.siteAddress || 'No site address yet'}</Text>
-                  <Text style={{ color: theme.ink, fontSize: 20, fontWeight: '800' }}>
-                    {formatCad(totals[item.id] ?? 0)}
-                  </Text>
-                </Card>
-              </PressScale>
-            </FadeSlideIn>
+          renderItem={({ item }) => (
+            <Tappable onPress={() => router.push(`/jobs/${item.id}`)}>
+              <Card>
+                <View style={styles.cardTop}>
+                  <Text style={[styles.jobName, { color: theme.text, flex: 1 }]}>{item.clientName}</Text>
+                  <Pill label={item.hstEnabled ? 'HST on' : 'No HST'} tone={item.hstEnabled ? 'success' : 'neutral'} />
+                </View>
+                <Text style={{ color: theme.textSecondary, fontSize: 16 }}>{item.siteAddress || 'No site address yet'}</Text>
+                <Text style={{ color: theme.ink, fontSize: 20, fontWeight: '800' }}>
+                  {formatCad(totals[item.id] ?? 0)}
+                </Text>
+              </Card>
+            </Tappable>
           )}
         />
       </Screen>
@@ -104,8 +101,9 @@ export default function JobsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  header: { gap: Spacing.xs },
+  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md },
   brand: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   jobName: { fontSize: 20, fontWeight: '800' },
 });

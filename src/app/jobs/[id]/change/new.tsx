@@ -45,7 +45,7 @@ export default function NewChangeOrderScreen() {
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           <Subtitle>Write the extra or credit in plain language, then add photos before asking for a signature.</Subtitle>
           <Field
             label="What changed"

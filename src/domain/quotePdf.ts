@@ -13,24 +13,24 @@ export function escapeHtml(value: string): string {
 
 const STYLES = `
   @page { margin: 28px; }
-  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1A1714; margin: 0; padding: 28px; background: #fff; }
-  .banner { background: #16352E; color: #fff; border-radius: 16px; padding: 20px 22px; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0F172A; margin: 0; padding: 28px; background: #fff; }
+  .banner { background: #0F172A; color: #fff; border-radius: 12px; padding: 20px 22px; }
   .banner h1 { margin: 0 0 4px; font-size: 26px; }
-  .banner p { margin: 0; color: #D6D3D1; }
+  .banner p { margin: 0; color: #CBD5E1; }
   .meta { display: flex; justify-content: space-between; gap: 16px; margin-top: 18px; }
-  .card { border: 1px solid #E4D5C3; border-radius: 14px; padding: 14px 16px; flex: 1; }
-  h2 { font-size: 16px; margin: 22px 0 8px; letter-spacing: 0.04em; text-transform: uppercase; color: #0F5C6B; }
+  .card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; flex: 1; }
+  h2 { font-size: 16px; margin: 24px 0 8px; letter-spacing: 0.04em; text-transform: uppercase; color: #1D4ED8; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { border-bottom: 1px solid #E4D5C3; text-align: left; padding: 9px 6px; font-size: 13px; }
-  th { color: #5C564E; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  th, td { border-bottom: 1px solid #E2E8F0; text-align: left; padding: 8px 4px; font-size: 13px; }
+  th { color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
   td.num, th.num { text-align: right; }
-  img { max-width: 220px; max-height: 160px; margin: 6px; border-radius: 10px; border: 1px solid #E4D5C3; }
-  .muted { color: #5C564E; }
+  img { max-width: 220px; max-height: 160px; margin: 6px; border-radius: 8px; border: 1px solid #E2E8F0; }
+  .muted { color: #475569; }
   .totals { margin-top: 16px; width: 280px; margin-left: auto; }
   .totals p { display: flex; justify-content: space-between; margin: 6px 0; }
-  .grand { font-size: 20px; font-weight: 800; color: #16352E; border-top: 2px solid #16352E; padding-top: 8px; }
-  .sig svg { width: 320px; height: 140px; border: 1px solid #16352E; background: #fff; border-radius: 10px; }
-  .hash { font-size: 11px; word-break: break-all; color: #5C564E; }
+  .grand { font-size: 20px; font-weight: 800; color: #0F172A; border-top: 2px solid #0F172A; padding-top: 8px; }
+  .sig svg { width: 320px; height: 140px; border: 1px solid #E2E8F0; background: #fff; border-radius: 8px; }
+  .hash { font-size: 11px; word-break: break-all; color: #475569; }
 `;
 
 function contractorBlock(settings: AppSettings): string {

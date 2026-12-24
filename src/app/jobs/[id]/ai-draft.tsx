@@ -77,7 +77,7 @@ export default function AiDraftScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         <Subtitle>
           Talk through the job or type notes. If you are offline, SiteProof still builds an editable draft from your notes
           and price list.

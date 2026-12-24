@@ -42,7 +42,7 @@ export function SignaturePad({
     <View style={styles.wrap}>
       <Text style={[styles.caption, { color: theme.text }]}>Customer signs here</Text>
       <View
-        style={[styles.pad, { borderColor: theme.ink, backgroundColor: '#FFFFFF' }]}
+        style={[styles.pad, { borderColor: theme.border, backgroundColor: '#FFFFFF' }]}
         onLayout={(event) => {
           sizeRef.current = {
             width: event.nativeEvent.layout.width,
@@ -110,8 +110,8 @@ const styles = StyleSheet.create({
   caption: { fontSize: 15, fontWeight: '800' },
   pad: {
     height: 220,
-    borderWidth: 2,
-    borderRadius: 18,
+    borderWidth: 1,
+    borderRadius: 12,
     overflow: 'hidden',
     justifyContent: 'center',
   },

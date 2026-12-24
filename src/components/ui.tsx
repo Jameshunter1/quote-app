@@ -1,21 +1,19 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
+  type PressableProps,
+  type StyleProp,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { PressScale } from '@/components/motion';
-import { Motion, Spacing, TouchTarget } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useReducedMotion } from '@/motion/useReducedMotion';
 
 export function Screen({
   children,
@@ -30,13 +28,27 @@ export function Screen({
 }) {
   const theme = useTheme();
   return (
-    <LinearGradient colors={[theme.background, theme.backgroundAlt]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
-      <SafeAreaView
-        edges={edges}
-        style={[styles.screen, { paddingHorizontal: padded ? Spacing.three : 0 }, style]}>
-        {children}
+    <View style={[styles.canvas, { backgroundColor: theme.background }]}>
+      <SafeAreaView edges={edges} style={[styles.screen, style]}>
+        <View style={[styles.content, padded ? styles.padded : null]}>{children}</View>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
+  );
+}
+
+export function Tappable({
+  children,
+  style,
+  disabled,
+  ...props
+}: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable
+      disabled={disabled}
+      {...props}
+      style={({ pressed }) => [style, pressed && !disabled ? styles.pressed : null]}>
+      {children}
+    </Pressable>
   );
 }
 
@@ -89,10 +101,6 @@ export function Field({
             borderColor: focused ? theme.accent : theme.border,
             backgroundColor: theme.backgroundElement,
             outlineWidth: 0,
-            shadowColor: focused ? theme.accent : theme.shadow,
-            shadowOpacity: focused ? 0.16 : 0.04,
-            shadowRadius: focused ? 10 : 6,
-            shadowOffset: { width: 0, height: 4 },
           },
           props.style,
         ]}
@@ -112,15 +120,13 @@ export function PrimaryButton({
 }) {
   const theme = useTheme();
   return (
-    <PressScale accessibilityRole="button" onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1 }}>
-      <LinearGradient
-        colors={[theme.accent, theme.accentDeep]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.button}>
-        <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
-      </LinearGradient>
-    </PressScale>
+    <Tappable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.button, { backgroundColor: theme.accent, opacity: disabled ? 0.5 : 1 }]}>
+      <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+    </Tappable>
   );
 }
 
@@ -135,7 +141,7 @@ export function SecondaryButton({
 }) {
   const theme = useTheme();
   return (
-    <PressScale
+    <Tappable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
@@ -149,7 +155,7 @@ export function SecondaryButton({
         },
       ]}>
       <Text style={[styles.buttonLabel, { color: theme.text }]}>{label}</Text>
-    </PressScale>
+    </Tappable>
   );
 }
 
@@ -162,7 +168,6 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
         {
           backgroundColor: theme.backgroundElement,
           borderColor: theme.border,
-          shadowColor: theme.shadow,
         },
         style,
       ]}>
@@ -192,7 +197,7 @@ export function Pill({
               ? theme.locked
               : theme.ink;
   return (
-    <View style={[styles.pill, { backgroundColor: theme.chip }]}>
+    <View style={[styles.pill, { backgroundColor: theme.chip, borderColor: theme.border }]}>
       <Text style={[styles.pillLabel, { color }]}>{label}</Text>
     </View>
   );
@@ -223,26 +228,27 @@ export function ToggleRow({
   onValueChange: (value: boolean) => void;
 }) {
   const theme = useTheme();
-  const reduced = useReducedMotion();
-  const glow = useSharedValue(value ? 1 : 0);
-
-  useEffect(() => {
-    glow.set(withTiming(value ? 1 : 0, { duration: reduced ? 0 : Motion.base }));
-  }, [glow, reduced, value]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    borderColor: glow.value > 0.5 ? theme.accent : theme.border,
-    backgroundColor: glow.value > 0.5 ? theme.accentSoft : theme.backgroundElement,
-  }));
-
   return (
-    <Animated.View style={[styles.toggle, animatedStyle]}>
-      <View style={{ flex: 1, gap: 4 }}>
+    <View
+      style={[
+        styles.toggle,
+        {
+          borderColor: value ? theme.accent : theme.border,
+          backgroundColor: value ? theme.backgroundSelected : theme.backgroundElement,
+        },
+      ]}>
+      <View style={{ flex: 1, gap: Spacing.xs }}>
         <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
         {hint ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onValueChange} />
-    </Animated.View>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: value }}
+        onPress={() => onValueChange(!value)}
+        style={[styles.switchTrack, { backgroundColor: value ? theme.accent : theme.border }]}>
+        <View style={[styles.switchThumb, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -259,38 +265,53 @@ export function StatusBanner({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  canvas: {
+    flex: 1,
+  },
   screen: {
     flex: 1,
-    paddingTop: Spacing.three,
-    gap: Spacing.three,
+    paddingTop: Spacing.lg,
+  },
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    gap: Spacing.xl,
+  },
+  padded: {
+    paddingHorizontal: Spacing.xl,
+  },
+  pressed: {
+    opacity: 0.72,
   },
   title: {
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: '800',
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
   },
   subtitle: {
     fontSize: 16,
-    lineHeight: 23,
+    lineHeight: 24,
     fontWeight: '500',
   },
   body: {
     fontSize: 16,
-    lineHeight: 23,
+    lineHeight: 24,
     fontWeight: '500',
   },
   eyebrow: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   field: {
-    gap: 6,
+    gap: Spacing.sm,
   },
   label: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
   },
   hint: {
@@ -299,40 +320,37 @@ const styles = StyleSheet.create({
   },
   input: {
     minHeight: TouchTarget,
-    borderWidth: 1.5,
-    borderRadius: 14,
-    paddingHorizontal: Spacing.three,
-    fontSize: 18,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.lg,
+    fontSize: 17,
   },
   button: {
     minHeight: TouchTarget,
-    borderRadius: 16,
+    borderRadius: Radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.lg,
   },
   secondary: {
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   buttonLabel: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
   },
   card: {
     borderWidth: 1,
-    borderRadius: 20,
-    padding: Spacing.three,
-    gap: Spacing.two,
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
+    borderRadius: Radius.card,
+    padding: Spacing.lg,
+    gap: Spacing.sm,
   },
   pill: {
     alignSelf: 'flex-start',
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
   },
   pillLabel: {
     fontSize: 12,
@@ -343,24 +361,37 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   section: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
-    marginTop: 4,
+    marginTop: Spacing.xs,
   },
   toggle: {
     minHeight: TouchTarget,
-    borderWidth: 1.5,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.md,
+  },
+  switchTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: 999,
+    padding: 3,
+    justifyContent: 'center',
+  },
+  switchThumb: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#FFFFFF',
   },
   banner: {
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
   },
   bannerText: {
     color: '#FFFFFF',

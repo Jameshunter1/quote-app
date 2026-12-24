@@ -78,7 +78,7 @@ export default function PriceListScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
-        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           <Title>Price list</Title>
           <Subtitle>Saved rates for on-site quotes. Starter trade items are already loaded.</Subtitle>
           <PrimaryButton
@@ -107,7 +107,8 @@ export default function PriceListScreen() {
                       style={[
                         styles.chip,
                         {
-                          backgroundColor: active ? theme.accent : theme.chip,
+                          backgroundColor: active ? theme.accent : theme.backgroundElement,
+                          borderColor: active ? theme.accent : theme.border,
                         },
                       ]}>
                       <Text style={{ color: active ? theme.accentText : theme.text, fontWeight: '800' }}>{item}</Text>
@@ -161,7 +162,7 @@ export default function PriceListScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  chip: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
   group: { fontSize: 14, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 6 },
   row: { flexDirection: 'row', gap: 8 },
 });

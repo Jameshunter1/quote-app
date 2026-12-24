@@ -63,7 +63,7 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
-        <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           <Title>Settings</Title>
           <SyncBadge />
           <Subtitle>
