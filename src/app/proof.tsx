@@ -67,7 +67,7 @@ export default function ProofScreen() {
           <SyncBadge compact />
         </View>
         <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
-          Signed quotes and change orders locked on this phone.
+          Signed quotes and change orders locked on this device.
         </Text>
         <FlatList
           data={records}
@@ -86,7 +86,7 @@ export default function ProofScreen() {
               item.kind === 'quote'
                 ? `/jobs/${item.record.jobId}/quote`
                 : `/jobs/${item.record.jobId}/change/${item.record.id}`;
-            const title = item.kind === 'quote' ? 'Signed quote' : item.record.title;
+            const title = item.kind === 'quote' ? item.record.clientName : item.record.title;
             const amount =
               item.kind === 'quote' ? formatCad(item.totalCents) : `${formatCad(item.record.priceDeltaCents)} before HST`;
             return (
@@ -99,16 +99,16 @@ export default function ProofScreen() {
                     <View style={{ flex: 1, gap: 3 }}>
                       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
                       <Text style={{ color: theme.textSecondary }}>
-                        {item.record.clientName}
-                        {item.record.siteAddress ? ` · ${item.record.siteAddress}` : ''}
+                        {item.kind === 'quote'
+                          ? item.record.siteAddress || 'Signed quote'
+                          : `${item.record.clientName}${item.record.siteAddress ? ` · ${item.record.siteAddress}` : ''}`}
                       </Text>
                     </View>
                   </View>
                   <View style={styles.metaRow}>
                     <Pill label={item.kind === 'quote' ? 'Quote signed' : 'Change signed'} icon="lock-closed" tone="success" />
                     <Text style={[styles.when, { color: theme.signed, flex: 1 }]}>
-                      Signed {item.record.signedAtUtc ? formatRelativeTime(item.record.signedAtUtc) : 'on this phone'}
-                      {item.record.customerName ? ` · ${item.record.customerName}` : ''}
+                      Signed {item.record.signedAtUtc ? formatRelativeTime(item.record.signedAtUtc) : 'on this device'}
                     </Text>
                   </View>
                   <Money style={{ color: theme.textSecondary, fontWeight: '700' }}>{amount}</Money>

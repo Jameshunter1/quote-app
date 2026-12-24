@@ -212,14 +212,14 @@ export default function JobsScreen() {
                 style={[
                   styles.signStat,
                   signatureCount > 0
-                    ? { backgroundColor: '#F59E0B' }
-                    : { backgroundColor: 'rgba(255,255,255,0.12)' },
+                    ? { backgroundColor: '#FFFFFF' }
+                    : { backgroundColor: 'rgba(255,255,255,0.22)' },
                 ]}>
                 <Text
                   style={[
                     styles.signStatText,
                     tabularNums,
-                    { color: signatureCount > 0 ? '#1C1917' : theme.heroAccent },
+                    { color: signatureCount > 0 ? theme.accentDeep : theme.heroAccent },
                   ]}>
                   {signatureCount} to sign
                 </Text>
@@ -283,9 +283,9 @@ export default function JobsScreen() {
                   styles.accent,
                   {
                     backgroundColor: item.awaitingSignature
-                      ? theme.warning
+                      ? theme.accent
                       : item.status === 'Signed' || item.status === 'Quoted'
-                        ? theme.signed
+                        ? theme.accentDeep
                         : theme.accent,
                   },
                 ]}

@@ -22,17 +22,17 @@ const STYLES = `
   h2 { font-size: 13px; margin: 24px 0 8px; letter-spacing: 0.08em; text-transform: uppercase; color: #1E40AF; }
   table { width: 100%; border-collapse: collapse; }
   th, td { border-bottom: 1px solid #E2E8F0; text-align: left; padding: 10px 6px; font-size: 13px; }
-  th { color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; background: #F6F8FB; }
+  th { color: #1E3A5F; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; background: #EFF6FF; }
   tbody tr:nth-child(even) { background: #F8FAFC; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   img { max-width: 220px; max-height: 160px; margin: 6px; border-radius: 8px; border: 1px solid #D6DEE8; }
   .muted { color: #475569; }
-  .totals { margin-top: 16px; width: 300px; margin-left: auto; background: #F6F8FB; border: 1px solid #D6DEE8; border-radius: 12px; padding: 12px 16px; }
+  .totals { margin-top: 16px; width: 300px; margin-left: auto; background: #EFF6FF; border: 1px solid #C5D7EC; border-radius: 12px; padding: 12px 16px; }
   .totals p { display: flex; justify-content: space-between; margin: 6px 0; }
   .grand { font-size: 20px; font-weight: 800; color: #0F172A; border-top: 2px solid #0F172A; padding-top: 8px; }
   .sig svg { width: 320px; height: 140px; border: 1px solid #D6DEE8; background: #fff; border-radius: 8px; }
   .hash { font-size: 11px; word-break: break-all; color: #475569; }
-  .status { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: #ECFDF5; color: #047857; font-weight: 800; font-size: 12px; }
+  .status { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: #DBEAFE; color: #1E40AF; font-weight: 800; font-size: 12px; }
 `;
 
 function contractorBlock(settings: AppSettings): string {

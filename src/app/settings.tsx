@@ -76,7 +76,7 @@ export default function SettingsScreen() {
           <Subtitle>
             {configured
               ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed proof records.'
-              : 'This phone is in local mode. Jobs, quotes, and signatures still work with no account.'}
+              : 'This device is in local mode. Jobs, quotes, and signatures still work with no account.'}
           </Subtitle>
           <SectionLabel>COMPANY PROFILE</SectionLabel>
           <Card>

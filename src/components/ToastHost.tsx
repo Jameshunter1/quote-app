@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: Spacing.xl,
     right: Spacing.xl,
-    top: 108,
+    top: 132,
     alignItems: 'center',
   },
   toast: {

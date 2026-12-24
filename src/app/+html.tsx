@@ -12,11 +12,11 @@ export default function Root({ children }: PropsWithChildren) {
         <style
           dangerouslySetInnerHTML={{
             __html:
-              'input:focus, textarea:focus { outline: none !important; } html, body, #root, #root > div { background-color: #F3F6FB; }',
+              'input:focus, textarea:focus { outline: none !important; } html, body, #root, #root > div { background-color: #7AADD9; }',
           }}
         />
       </head>
-      <body style={{ backgroundColor: '#F3F6FB' }}>{children}</body>
+      <body style={{ backgroundColor: '#7AADD9' }}>{children}</body>
     </html>
   );
 }

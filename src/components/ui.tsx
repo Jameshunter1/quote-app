@@ -74,7 +74,7 @@ export function Chip({
         styles.chip,
         {
           backgroundColor: active ? theme.accent : theme.backgroundElement,
-          borderColor: active ? theme.accent : theme.border,
+          borderColor: active ? theme.accent : theme.accentSoft,
         },
       ]}>
       <Text style={[styles.chipLabel, { color: active ? theme.accentText : theme.text }]}>
@@ -205,12 +205,12 @@ export function PrimaryButton({
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.buttonShell, { opacity: disabled ? 0.7 : pressed ? 0.92 : 1 }]}>
+      style={({ pressed }) => [styles.buttonShell, { opacity: disabled ? 1 : pressed ? 0.92 : 1 }]}>
       {({ pressed }) =>
         disabled ? (
-          <View style={[styles.button, { backgroundColor: theme.disabled }]}>
-            {icon ? <Icon name={icon} color={theme.accentText} /> : null}
-            <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+          <View style={[styles.button, styles.secondary, { backgroundColor: theme.accentSoft, borderColor: theme.borderStrong }]}>
+            {icon ? <Icon name={icon} color={theme.accentDeep} /> : null}
+            <Text style={[styles.buttonLabel, { color: theme.accentDeep }]}>{label}</Text>
           </View>
         ) : (
           <LinearGradient
@@ -248,13 +248,13 @@ export function SecondaryButton({
         styles.button,
         styles.secondary,
         {
-          borderColor: theme.border,
-          backgroundColor: pressed ? theme.surfaceMuted : theme.backgroundElement,
-          opacity: disabled ? 0.55 : 1,
+          borderColor: disabled ? theme.border : theme.accent,
+          backgroundColor: pressed ? theme.accentSoft : theme.backgroundElement,
+          opacity: disabled ? 0.9 : 1,
         },
       ]}>
-      {icon ? <Icon name={icon} color={disabled ? theme.disabled : theme.text} /> : null}
-      <Text style={[styles.buttonLabel, { color: disabled ? theme.disabled : theme.text }]}>{label}</Text>
+      {icon ? <Icon name={icon} color={disabled ? theme.disabled : theme.accent} /> : null}
+      <Text style={[styles.buttonLabel, { color: disabled ? theme.disabled : theme.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -407,7 +407,7 @@ export function ToggleRow({
         styles.toggle,
         {
           borderColor: value ? theme.accent : theme.border,
-          backgroundColor: value ? theme.backgroundSelected : theme.backgroundElement,
+          backgroundColor: theme.backgroundElement,
         },
       ]}>
       <View style={{ flex: 1, gap: Spacing.xs }}>

@@ -123,16 +123,26 @@ export default function ChangeOrderDetailScreen() {
               </Text>
             </HeroCard>
             <Card>
-              <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
-              <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
-              <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
-              <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Before HST</Text>
+                <Money style={{ color: theme.text, fontWeight: '800' }}>{formatCad(order.priceDeltaCents)}</Money>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer</Text>
+                <Text style={{ color: theme.text, fontWeight: '800' }}>{order.customerName}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
+                <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{order.signedAtLocal}</Text>
+              </View>
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>UTC {order.signedAtUtc}</Text>
               {order.signatureSvg ? (
                 <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
                   <SvgXml xml={order.signatureSvg} width="100%" height={180} />
                 </View>
               ) : null}
-              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Proof hash</Text>
+              <Text style={{ color: theme.text, fontSize: 12 }}>{order.contentHash}</Text>
               <SecondaryButton
                 label="Copy proof hash"
                 icon="copy-outline"

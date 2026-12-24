@@ -184,7 +184,7 @@ export default function QuoteScreen() {
   async function save() {
     const saved = await persistQuote();
     if (saved) {
-      notice('Quote saved', 'Totals are stored on this phone.');
+      refresh();
     }
   }
 
@@ -260,20 +260,37 @@ export default function QuoteScreen() {
             </Surface>
           ))}
           <Card>
-            <Text style={{ color: theme.textSecondary }}>
-              Subtotal {formatCad(lockedTotals.subtotalCents)}
-              {quote.hstEnabled ? ` · 13% HST ${formatCad(lockedTotals.hstCents)}` : ' · HST not applied'}
-            </Text>
+            <View style={styles.proofRow}>
+              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Subtotal</Text>
+              <Money style={{ color: theme.text, fontWeight: '800' }}>{formatCad(lockedTotals.subtotalCents)}</Money>
+            </View>
+            <View style={styles.proofRow}>
+              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>{quote.hstEnabled ? '13% HST' : 'HST'}</Text>
+              <Money style={{ color: theme.text, fontWeight: '800' }}>
+                {quote.hstEnabled ? formatCad(lockedTotals.hstCents) : 'Not applied'}
+              </Money>
+            </View>
+            <View style={styles.proofRow}>
+              <Text style={{ color: theme.text, fontWeight: '800' }}>Total</Text>
+              <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>{formatCad(lockedTotals.totalCents)}</Money>
+            </View>
             {notes ? <Text style={{ color: theme.text }}>{notes}</Text> : null}
-            <Text style={{ color: theme.textSecondary }}>Customer: {quote.customerName}</Text>
-            <Text style={{ color: theme.textSecondary }}>{quote.signedAtLocal}</Text>
-            <Text style={{ color: theme.textSecondary }}>UTC {quote.signedAtUtc}</Text>
+            <View style={styles.proofRow}>
+              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer</Text>
+              <Text style={{ color: theme.text, fontWeight: '800' }}>{quote.customerName}</Text>
+            </View>
+            <View style={styles.proofRow}>
+              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
+              <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{quote.signedAtLocal}</Text>
+            </View>
+            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>UTC {quote.signedAtUtc}</Text>
             {quote.signatureSvg ? (
               <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
                 <SvgXml xml={quote.signatureSvg} width="100%" height={180} />
               </View>
             ) : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {quote.contentHash}</Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Proof hash</Text>
+            <Text style={{ color: theme.text, fontSize: 12 }}>{quote.contentHash}</Text>
             <SecondaryButton
               label="Copy proof hash"
               icon="copy-outline"
@@ -571,6 +588,7 @@ const styles = StyleSheet.create({
   grandCol: { alignItems: 'flex-end', gap: 2 },
   breakdown: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
   footerActions: { flexDirection: 'row', gap: Spacing.sm },
+  proofRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.md },
   priceRow: {
     padding: Spacing.md,
     flexDirection: 'row',
