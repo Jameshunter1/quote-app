@@ -43,7 +43,7 @@ export function ExportSheet({
       <Subtitle>Works offline. Save a PDF, share it, or export for a spreadsheet or backup.</Subtitle>
       <ScrollView
         style={{ maxHeight: Math.max(320, Math.round(height * 0.62)) }}
-        contentContainerStyle={[styles.list, { borderColor: theme.border, backgroundColor: theme.background }]}>
+        contentContainerStyle={[styles.list, { borderColor: theme.border, backgroundColor: theme.cardTo }]}>
         {actions.map((action, index) => (
           <Tappable
             key={action.id}

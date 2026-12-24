@@ -10,6 +10,7 @@ import { PhotoStrip } from '@/components/PhotoStrip';
 import { SyncBadge } from '@/components/SyncBadge';
 import {
   Card,
+  HeroCard,
   Money,
   Pill,
   PrimaryButton,
@@ -175,15 +176,20 @@ export default function JobDetailScreen() {
         </View>
         {job.notes ? <Text style={{ color: theme.text, lineHeight: 22 }}>{job.notes}</Text> : null}
 
-        <View style={[styles.hero, { backgroundColor: theme.ink }]}>
-          <Text style={styles.totalLabel}>Live running total</Text>
-          <Text style={[styles.total, tabularNums]}>{formatCad(totals.runningTotalCents)}</Text>
-          <Text style={[styles.totalMeta, tabularNums]}>
+        <HeroCard tone="hub">
+          <Text style={[styles.totalLabel, { color: theme.heroAccent }]}>{job.clientName}</Text>
+          <Text style={[styles.totalMeta, { color: theme.heroMuted }]}>
+            {job.siteAddress || 'No site address yet'}
+            {job.clientPhone ? ` · ${job.clientPhone}` : ''}
+          </Text>
+          <Text style={[styles.totalLabel, { color: theme.heroMuted }]}>Live running total</Text>
+          <Text style={[styles.total, tabularNums, { color: theme.heroText }]}>{formatCad(totals.runningTotalCents)}</Text>
+          <Text style={[styles.totalMeta, tabularNums, { color: theme.heroMuted }]}>
             Quote {formatCad(totals.quote.totalCents)}
             {quote?.hstEnabled ?? job.hstEnabled ? ' incl. 13% HST' : ''} · Signed changes{' '}
             {formatCad(totals.signedChangeTotalCents)}
           </Text>
-        </View>
+        </HeroCard>
 
         <PrimaryButton label={nextAction.label} icon={nextAction.icon} onPress={nextAction.onPress} />
         <View style={styles.actions}>
@@ -327,10 +333,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hero: { borderRadius: Radius.card, padding: Spacing.xl, gap: Spacing.sm },
-  totalLabel: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
-  total: { color: '#FFFFFF', fontSize: 32, fontWeight: '800' },
-  totalMeta: { color: '#E2E8F0', fontSize: 14, lineHeight: 20 },
+  totalLabel: { fontSize: 13, fontWeight: '700' },
+  total: { fontSize: 32, fontWeight: '800' },
+  totalMeta: { fontSize: 14, lineHeight: 20 },
   actions: { flexDirection: 'row', gap: Spacing.sm },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   timelineIcon: {

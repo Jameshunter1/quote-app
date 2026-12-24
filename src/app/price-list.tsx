@@ -108,7 +108,7 @@ export default function PriceListScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <View style={{ flex: 1 }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>

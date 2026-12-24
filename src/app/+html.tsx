@@ -15,7 +15,7 @@ export default function Root({ children }: PropsWithChildren) {
           }}
         />
       </head>
-      <body>{children}</body>
+      <body style={{ backgroundColor: '#F3F6FB' }}>{children}</body>
     </html>
   );
 }

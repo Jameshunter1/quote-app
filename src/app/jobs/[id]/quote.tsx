@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,7 @@ import {
   Screen,
   SecondaryButton,
   Subtitle,
+  Surface,
   Tappable,
   ToggleRow,
 } from '@/components/ui';
@@ -234,16 +236,7 @@ export default function QuoteScreen() {
             />
           ) : null}
           {lines.map((line, index) => (
-            <View
-              key={line.key}
-              style={[
-                styles.lineCard,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.border,
-                  shadowColor: theme.shadow,
-                },
-              ]}>
+            <Surface key={line.key} style={styles.lineCard}>
               <View style={styles.lineHeader}>
                 <TextInput
                   value={line.name}
@@ -288,7 +281,7 @@ export default function QuoteScreen() {
                       style={[
                         styles.qtyInput,
                         tabularNums,
-                        { color: theme.text, borderColor: theme.border, backgroundColor: theme.background },
+                        { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceMuted },
                       ]}
                     />
                     <Tappable
@@ -305,12 +298,12 @@ export default function QuoteScreen() {
                   <TextInput
                     value={line.unit}
                     onChangeText={(value) => updateLine(index, { unit: value })}
-                    style={[styles.miniInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
+                    style={[styles.miniInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
                   />
                 </View>
                 <View style={styles.miniField}>
                   <Text style={[styles.controlLabel, { color: theme.textSecondary }]}>Unit price</Text>
-                  <View style={[styles.priceWrap, { borderColor: theme.border, backgroundColor: theme.background }]}>
+                  <View style={[styles.priceWrap, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
                     <Text style={[styles.currency, { color: theme.textSecondary }]}>C$</Text>
                     <TextInput
                       value={line.unitPrice}
@@ -322,7 +315,7 @@ export default function QuoteScreen() {
                   </View>
                 </View>
               </View>
-            </View>
+            </Surface>
           ))}
           <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
           <ToggleRow
@@ -332,8 +325,15 @@ export default function QuoteScreen() {
             onValueChange={setHstEnabled}
           />
         </ScrollView>
-        <View style={[styles.dock, { backgroundColor: theme.background }]}>
-        <View style={[styles.footer, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <View style={styles.dock}>
+        <LinearGradient
+          colors={['transparent', theme.canvasBottom]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        />
+        <Surface style={[styles.footer, { shadowColor: theme.shadow }]}>
           <View style={styles.totalRow}>
             <View style={styles.breakdownCol}>
               <View style={styles.breakdown}>
@@ -361,18 +361,14 @@ export default function QuoteScreen() {
               <SecondaryButton label="Export" icon="share-outline" onPress={openExport} />
             </View>
           </View>
-        </View>
+        </Surface>
         </View>
         <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
           <SearchField value={pickerQuery} onChangeText={setPickerQuery} placeholder="Search labour, pot light, sod…" />
           <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.md }}>
             {visibleItems.map((item) => (
               <Tappable key={item.id} onPress={() => addFromPriceItem(item)}>
-                <View
-                  style={[
-                    styles.priceRow,
-                    { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-                  ]}>
+                <Surface style={styles.priceRow}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
                     <Text style={{ color: theme.textSecondary }}>{item.category}</Text>
@@ -380,7 +376,7 @@ export default function QuoteScreen() {
                   <Money style={{ color: theme.ink, fontWeight: '800' }}>
                     {formatCad(item.defaultRateCents)}
                   </Money>
-                </View>
+                </Surface>
               </Tappable>
             ))}
           </ScrollView>
@@ -401,15 +397,9 @@ export default function QuoteScreen() {
 const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', gap: Spacing.sm },
   lineCard: {
-    borderWidth: 1,
-    borderRadius: Radius.card,
     padding: Spacing.md,
     gap: Spacing.md,
     overflow: 'hidden',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
   },
   lineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, width: '100%' },
   nameInput: {
@@ -487,8 +477,6 @@ const styles = StyleSheet.create({
   },
   footer: {
     gap: 8,
-    borderWidth: 1,
-    borderRadius: Radius.card,
     padding: Spacing.md,
     flexShrink: 0,
   },
@@ -498,8 +486,6 @@ const styles = StyleSheet.create({
   breakdown: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
   footerActions: { flexDirection: 'row', gap: Spacing.sm },
   priceRow: {
-    borderWidth: 1,
-    borderRadius: Radius.card,
     padding: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',

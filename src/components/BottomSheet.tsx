@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,11 +32,16 @@ export function BottomSheet({
           style={[
             styles.sheet,
             {
-              backgroundColor: theme.backgroundElement,
               borderColor: theme.border,
               paddingBottom: Math.max(insets.bottom, Spacing.lg),
             },
           ]}>
+          <LinearGradient
+            colors={[theme.dockFrom, theme.dockTo]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           <View style={[styles.handle, { backgroundColor: theme.border }]} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: theme.text, flex: 1 }]}>{title}</Text>
@@ -76,6 +82,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     gap: Spacing.md,
     maxHeight: '86%',
+    overflow: 'hidden',
   },
   body: {
     flexShrink: 1,

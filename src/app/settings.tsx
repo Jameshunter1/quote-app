@@ -11,11 +11,9 @@ import { isSupabaseConfigured } from '@/services/config';
 import { notice } from '@/services/notice';
 import { getSupabaseClient } from '@/services/supabase';
 import { useAppState } from '@/store/AppState';
-import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
-  const theme = useTheme();
   const { refresh, syncNow } = useAppState();
   const [settings, setSettings] = useState<AppSettings>({
     companyName: '',
@@ -68,7 +66,7 @@ export default function SettingsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <View style={{ flex: 1 }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

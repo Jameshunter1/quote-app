@@ -36,7 +36,7 @@ export function PhotoStrip({
   return (
     <View style={styles.wrap}>
       {uris.length === 0 ? (
-        <View style={[styles.empty, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+        <View style={[styles.empty, { borderColor: theme.border, backgroundColor: theme.cardFrom }]}>
           <Icon name="images-outline" size={22} color={theme.textSecondary} />
           <Text style={{ color: theme.textSecondary, fontWeight: '600', textAlign: 'center' }}>
             {locked ? 'No photos on this record.' : emptyLabel}

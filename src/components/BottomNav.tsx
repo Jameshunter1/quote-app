@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,11 +23,17 @@ export function BottomNav() {
       style={[
         styles.bar,
         {
-          backgroundColor: theme.backgroundElement,
           borderTopColor: theme.border,
+          shadowColor: theme.shadow,
           paddingBottom: Math.max(insets.bottom, Spacing.sm),
         },
       ]}>
+      <LinearGradient
+        colors={[theme.tabFrom, theme.tabTo]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={styles.inner}>
         {TABS.map((tab) => {
           const active = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
@@ -59,6 +66,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
+    overflow: 'hidden',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 8,
   },
   inner: {
     width: '100%',

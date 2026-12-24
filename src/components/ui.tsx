@@ -11,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -28,9 +29,8 @@ export function Screen({
   padded?: boolean;
   edges?: Edge[];
 }) {
-  const theme = useTheme();
   return (
-    <View style={[styles.canvas, { backgroundColor: theme.background }]}>
+    <View style={styles.canvas}>
       <SafeAreaView edges={edges} style={[styles.screen, style]}>
         <View style={[styles.content, padded ? styles.padded : null]}>{children}</View>
       </SafeAreaView>
@@ -201,15 +201,24 @@ export function PrimaryButton({
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: disabled ? theme.disabled : pressed ? theme.accentDeep : theme.accent,
-          opacity: disabled ? 0.7 : 1,
-        },
-      ]}>
-      {icon ? <Icon name={icon} color={theme.accentText} /> : null}
-      <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+      style={({ pressed }) => [styles.buttonShell, { opacity: disabled ? 0.7 : pressed ? 0.92 : 1 }]}>
+      {({ pressed }) =>
+        disabled ? (
+          <View style={[styles.button, { backgroundColor: theme.disabled }]}>
+            {icon ? <Icon name={icon} color={theme.accentText} /> : null}
+            <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+          </View>
+        ) : (
+          <LinearGradient
+            colors={pressed ? [theme.ctaPressedFrom, theme.ctaPressedTo] : [theme.ctaFrom, theme.ctaTo]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.button}>
+            {icon ? <Icon name={icon} color={theme.accentText} /> : null}
+            <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+          </LinearGradient>
+        )
+      }
     </Pressable>
   );
 }
@@ -246,20 +255,56 @@ export function SecondaryButton({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+export function Surface({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const theme = useTheme();
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.backgroundElement,
-          borderColor: theme.border,
-          shadowColor: theme.shadow,
-        },
-        style,
-      ]}>
-      {children}
+    <View style={[styles.surfaceOuter, { shadowColor: theme.shadow }]}>
+      <LinearGradient
+        colors={[theme.cardFrom, theme.cardTo]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={[styles.surfaceInner, { borderColor: theme.border }, style]}>
+        {children}
+      </LinearGradient>
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <Surface style={[styles.card, style]}>{children}</Surface>;
+}
+
+export function HeroCard({
+  children,
+  tone = 'jobs',
+  style,
+}: {
+  children: ReactNode;
+  tone?: 'jobs' | 'hub' | 'proof';
+  style?: StyleProp<ViewStyle>;
+}) {
+  const theme = useTheme();
+  const colors =
+    tone === 'proof'
+      ? ([theme.proofFrom, theme.proofTo] as const)
+      : tone === 'hub'
+        ? ([theme.hubFrom, theme.hubMid, theme.hubTo] as const)
+        : ([theme.heroFrom, theme.heroMid, theme.heroTo] as const);
+  return (
+    <View style={[styles.heroOuter, { shadowColor: theme.shadow }]}>
+      <LinearGradient
+        colors={[...colors]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.heroInner, { borderColor: theme.heroBorder }, style]}>
+        {children}
+      </LinearGradient>
     </View>
   );
 }
@@ -382,9 +427,13 @@ export function StatusBanner({ children }: { children: ReactNode }) {
     return null;
   }
   return (
-    <View style={[styles.banner, { backgroundColor: theme.ink }]}>
+    <LinearGradient
+      colors={[theme.heroFrom, theme.heroMid]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[styles.banner, { borderColor: theme.heroBorder }]}>
       <Text style={styles.bannerText}>{children}</Text>
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -481,6 +530,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     fontSize: 16,
   },
+  buttonShell: {
+    width: '100%',
+    borderRadius: Radius.button,
+    overflow: 'hidden',
+  },
   button: {
     minHeight: TouchTarget,
     borderRadius: Radius.button,
@@ -497,15 +551,37 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
-  card: {
+  surfaceOuter: {
+    width: '100%',
+    borderRadius: Radius.card,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  surfaceInner: {
     borderWidth: 1,
     borderRadius: Radius.card,
+    overflow: 'hidden',
+  },
+  card: {
     padding: Spacing.lg,
     gap: Spacing.sm,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+  },
+  heroOuter: {
+    width: '100%',
+    borderRadius: Radius.card,
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  heroInner: {
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    padding: Spacing.xl,
+    gap: Spacing.sm,
+    overflow: 'hidden',
   },
   pill: {
     alignSelf: 'flex-start',
@@ -572,6 +648,7 @@ const styles = StyleSheet.create({
   },
   banner: {
     borderRadius: Radius.control,
+    borderWidth: 1,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
   },

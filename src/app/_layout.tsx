@@ -6,6 +6,7 @@ import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AppCanvas } from '@/components/AppCanvas';
 import { ToastHost } from '@/components/ToastHost';
 import { Colors } from '@/constants/theme';
 import { initializeDatabase } from '@/db/database';
@@ -20,12 +21,12 @@ function AppStack() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: theme.background },
+        headerStyle: { backgroundColor: theme.canvasTop },
         headerTintColor: theme.text,
         headerTitleStyle: { fontWeight: '800' },
         headerShadowVisible: false,
         headerBackTitle: 'Back',
-        contentStyle: { backgroundColor: theme.background },
+        contentStyle: { backgroundColor: 'transparent' },
         animation: 'none',
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -64,20 +65,22 @@ export default function RootLayout() {
   return (
     <Suspense
       fallback={
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.light.background }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.light.canvasMid }}>
           <ActivityIndicator color={Colors.light.accent} />
         </View>
       }>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
-          <AppStateProvider>
-            <StatusBar style="dark" />
-            <View style={{ flex: 1 }}>
-              <AppStack />
-              <ToastHost />
-            </View>
-          </AppStateProvider>
-        </SQLiteProvider>
+        <AppCanvas>
+          <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
+            <AppStateProvider>
+              <StatusBar style="dark" />
+              <View style={{ flex: 1 }}>
+                <AppStack />
+                <ToastHost />
+              </View>
+            </AppStateProvider>
+          </SQLiteProvider>
+        </AppCanvas>
       </GestureHandlerRootView>
     </Suspense>
   );

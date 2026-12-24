@@ -9,16 +9,16 @@ import { SyncBadge } from '@/components/SyncBadge';
 import {
   Chip,
   EmptyState,
+  HeroCard,
   Money,
   Pill,
   PrimaryButton,
   Screen,
   SearchField,
-  Subtitle,
+  Surface,
   Tappable,
-  Title,
 } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing, tabularNums } from '@/constants/theme';
 import { getJobRunningTotalCents, getQuoteForJob, listChangeOrders, listJobs } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import type { Job } from '@/domain/types';
@@ -90,26 +90,28 @@ export default function JobsScreen() {
   const signatureCount = jobs.filter((job) => job.awaitingSignature).length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <View style={{ flex: 1 }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
-        <View style={styles.header}>
+        <HeroCard>
           <View style={styles.brandRow}>
-            <Text style={[styles.brand, { color: theme.accent }]}>SITEPROOF</Text>
+            <Text style={[styles.brand, { color: theme.heroAccent }]}>SITEPROOF</Text>
             <SyncBadge compact />
           </View>
-          <Title>Jobs</Title>
-          <Subtitle>Quote on site. Sign the change before you leave.</Subtitle>
-        </View>
+          <Text style={[styles.heroTitle, { color: theme.heroText }]}>Jobs</Text>
+          <Text style={[styles.heroSubtitle, { color: theme.heroMuted }]}>
+            Quote on site. Sign the change before you leave.
+          </Text>
+          {jobs.length > 0 ? (
+            <View style={styles.summary}>
+              <Text style={[styles.summaryText, tabularNums, { color: theme.heroText }]}>
+                {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}
+              </Text>
+              <Text style={[styles.summaryText, tabularNums, { color: theme.heroWarn }]}>{draftCount} draft</Text>
+              <Text style={[styles.summaryText, tabularNums, { color: theme.heroAccent }]}>{signatureCount} to sign</Text>
+            </View>
+          ) : null}
+        </HeroCard>
         <PrimaryButton label="Start a new job" icon="add" onPress={() => router.push('/jobs/new')} />
-        {jobs.length > 0 ? (
-          <View style={[styles.summary, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <Text style={[styles.summaryText, { color: theme.text }]}>
-              {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}
-            </Text>
-            <Text style={[styles.summaryText, { color: theme.warning }]}>{draftCount} draft</Text>
-            <Text style={[styles.summaryText, { color: theme.quote }]}>{signatureCount} to sign</Text>
-          </View>
-        ) : null}
         <SearchField value={query} onChangeText={setQuery} placeholder="Search client, address, or phone" />
         <ScrollView
           horizontal
@@ -138,15 +140,7 @@ export default function JobsScreen() {
           }
           renderItem={({ item }) => (
             <Tappable onPress={() => router.push(`/jobs/${item.id}`)} style={{ width: '100%' }}>
-              <View
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: theme.backgroundElement,
-                    borderColor: theme.border,
-                    shadowColor: theme.shadow,
-                  },
-                ]}>
+              <Surface style={styles.card}>
                 <View style={[styles.avatar, { backgroundColor: theme.backgroundSelected }]}>
                   <Text style={[styles.avatarLabel, { color: theme.accent }]}>{initials(item.clientName)}</Text>
                 </View>
@@ -183,7 +177,7 @@ export default function JobsScreen() {
                   <Money style={{ color: theme.ink, fontSize: 18, fontWeight: '800' }}>{formatCad(item.totalCents)}</Money>
                 </View>
                 <Icon name="chevron-forward" size={16} color={theme.textSecondary} />
-              </View>
+              </Surface>
             </Tappable>
           )}
         />
@@ -194,14 +188,15 @@ export default function JobsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: Spacing.xs },
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md },
   brand: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2 },
+  heroTitle: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5 },
+  heroSubtitle: { fontSize: 15, lineHeight: 22, fontWeight: '500' },
   summary: {
-    borderWidth: 1,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
+    marginTop: Spacing.sm,
+    paddingTop: Spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.18)',
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: Spacing.sm,
@@ -210,16 +205,10 @@ const styles = StyleSheet.create({
   filterScroll: { flexGrow: 0, flexShrink: 0 },
   filters: { gap: Spacing.sm, paddingRight: Spacing.sm, alignItems: 'center' },
   card: {
-    borderWidth: 1,
-    borderRadius: Radius.card,
     padding: Spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
   },
   avatar: {
     width: 44,

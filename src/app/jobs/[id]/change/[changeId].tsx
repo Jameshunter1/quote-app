@@ -7,7 +7,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, HeroCard, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
   getChangeOrder,
@@ -106,32 +106,42 @@ export default function ChangeOrderDetailScreen() {
             : 'Review the draft, then hand the phone to the customer for a signature.'}
         </Subtitle>
         {locked ? (
-          <Card>
-            <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
-            <Text style={{ color: theme.text, lineHeight: 22 }}>{order.description}</Text>
-            <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 20 }}>
-              {formatCad(order.priceDeltaCents)} before HST
-            </Money>
-            <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
-            <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
-            <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
-            <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
-            {order.signatureSvg ? (
-              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
-                <SvgXml xml={order.signatureSvg} width="100%" height={180} />
-              </View>
-            ) : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
-            <SecondaryButton
-              label="Copy proof hash"
-              icon="copy-outline"
-              onPress={async () => {
-                if (!order.contentHash) return;
-                await Clipboard.setStringAsync(order.contentHash);
-                notice('Proof hash copied');
-              }}
-            />
-          </Card>
+          <>
+            <HeroCard tone="proof">
+              <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
+                VERIFIED PROOF
+              </Text>
+              <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
+              <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{order.description}</Text>
+              <Money style={{ color: theme.heroText, fontWeight: '800', fontSize: 22 }}>
+                {formatCad(order.priceDeltaCents)} before HST
+              </Money>
+              <Text style={{ color: theme.heroMuted }}>
+                Signed by {order.customerName} · {order.signedAtLocal}
+              </Text>
+            </HeroCard>
+            <Card>
+              <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
+              <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
+              <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
+              <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
+              {order.signatureSvg ? (
+                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
+                  <SvgXml xml={order.signatureSvg} width="100%" height={180} />
+                </View>
+              ) : null}
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
+              <SecondaryButton
+                label="Copy proof hash"
+                icon="copy-outline"
+                onPress={async () => {
+                  if (!order.contentHash) return;
+                  await Clipboard.setStringAsync(order.contentHash);
+                  notice('Proof hash copied');
+                }}
+              />
+            </Card>
+          </>
         ) : (
           <>
             <Card>

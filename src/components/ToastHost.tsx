@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -25,9 +26,13 @@ export function ToastHost() {
 
   return (
     <View pointerEvents="none" style={styles.wrap}>
-      <View style={[styles.toast, { backgroundColor: theme.ink }]}>
+      <LinearGradient
+        colors={[theme.heroFrom, theme.heroMid]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.toast, { borderColor: theme.heroBorder }]}>
         <Text style={styles.label}>{message}</Text>
-      </View>
+      </LinearGradient>
     </View>
   );
 }
@@ -44,6 +49,7 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     width: '100%',
     borderRadius: Radius.card,
+    borderWidth: 1,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
