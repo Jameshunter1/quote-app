@@ -13,7 +13,7 @@ Currency defaults to Canadian dollars (`C$`) with optional Ontario HST (13%).
 - Reusable price list, seeded with trade starter items
 - Quote builder with quantity, unit price, optional HST, and a live running total
 - Change orders with photos and a positive or negative price difference
-- On-phone signature pad; signed quotes and change orders lock and store a content hash
+- On-phone signature pad for quotes and change orders; signed records lock and store a content hash
 - Save & Export for quotes and change orders: save a PDF, share it, export CSV/JSON, or copy a text summary
 - Job timeline with the original quote, every change order, and the live running total
 - AI quote draft from a voice note, photos, and notes, with a local fallback when offline or when no AI endpoint is configured
@@ -40,6 +40,7 @@ The app works immediately in **local mode**. You do not need Supabase credential
 On the phone, use the bottom tabs:
 
 - **Jobs** — start a job, search existing jobs, and open the live running total
+- **Proof** — signed quotes and change orders locked on this device
 - **Prices** — keep reusable trade rates
 - **Settings** — company details for PDFs, default HST, and optional cloud sync
 

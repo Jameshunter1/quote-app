@@ -12,6 +12,7 @@ import { SyncBadge } from '@/components/SyncBadge';
 import {
   Card,
   HeroCard,
+  MissingState,
   Money,
   Pill,
   PrimaryButton,
@@ -20,7 +21,6 @@ import {
   SectionLabel,
   Subtitle,
   Tappable,
-  Title,
 } from '@/components/ui';
 import { Radius, Spacing, tabularNums } from '@/constants/theme';
 import {
@@ -53,6 +53,7 @@ export default function JobDetailScreen() {
   const [orders, setOrders] = useState<ChangeOrder[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [showExport, setShowExport] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -65,13 +66,27 @@ export default function JobDetailScreen() {
       setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
       setOrders(await listChangeOrders(db, id));
       setSettings(await getSettings(db));
+      setLoaded(true);
     })();
   }, [db, id, revision]);
+
+  if (!loaded) {
+    return (
+      <Screen>
+        <Subtitle>Loading job…</Subtitle>
+      </Screen>
+    );
+  }
 
   if (!job) {
     return (
       <Screen>
-        <Subtitle>Loading job…</Subtitle>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
       </Screen>
     );
   }
@@ -118,11 +133,15 @@ export default function JobDetailScreen() {
   ];
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.xxl }}>
+    <Screen style={{ paddingTop: 4 }}>
+      <ScrollView
+        style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+        contentContainerStyle={{ gap: Spacing.sm, paddingBottom: 24 }}>
         <View style={styles.header}>
           <View style={{ flex: 1, gap: Spacing.xs }}>
-            <Title>{job.clientName}</Title>
+            <Text style={{ color: theme.text, fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 }}>
+              {job.clientName}
+            </Text>
             <Tappable
               onPress={() => (job.siteAddress ? copyValue('Address', job.siteAddress) : undefined)}
               disabled={!job.siteAddress}>
@@ -142,7 +161,11 @@ export default function JobDetailScreen() {
                   borderColor: step.done ? theme.signed : theme.border,
                 },
               ]}>
-              <Text style={[styles.stepIndex, { color: step.done ? theme.signed : theme.textSecondary }]}>{index + 1}</Text>
+              {step.done ? (
+                <Icon name="checkmark-circle" size={14} color={theme.signed} />
+              ) : (
+                <Text style={[styles.stepIndex, { color: theme.textSecondary }]}>{index + 1}</Text>
+              )}
               <Text style={[styles.stepLabel, { color: theme.text }]}>{step.label}</Text>
             </View>
           ))}
@@ -155,9 +178,7 @@ export default function JobDetailScreen() {
               <Icon name="call-outline" size={16} color={theme.accent} />
               <Text style={{ color: theme.text, fontWeight: '700' }}>{job.clientPhone}</Text>
             </Tappable>
-          ) : (
-            <Text style={{ color: theme.textSecondary }}>No phone</Text>
-          )}
+          ) : null}
           {job.clientPhone ? (
             <Tappable
               onPress={() => copyValue('Phone', job.clientPhone)}
@@ -179,9 +200,10 @@ export default function JobDetailScreen() {
                 <Icon name="copy-outline" size={16} color={theme.text} />
               </Tappable>
             </>
-          ) : (
-            <Text style={{ color: theme.textSecondary }}>No email</Text>
-          )}
+          ) : null}
+          {!job.clientPhone && !job.clientEmail ? (
+            <Text style={{ color: theme.textSecondary }}>No phone or email yet</Text>
+          ) : null}
         </View>
         {job.notes ? <Text style={{ color: theme.text, lineHeight: 22 }}>{job.notes}</Text> : null}
 
@@ -193,18 +215,28 @@ export default function JobDetailScreen() {
             </Text>
           </View>
         ) : null}
-        <HeroCard tone="hub">
+        <HeroCard tone="hub" style={{ padding: Spacing.lg }}>
           <Text style={[styles.totalLabel, { color: theme.heroMuted }]}>
             {quote ? 'Live running total' : 'Quote not started'}
           </Text>
           <Text style={[styles.total, tabularNums, { color: theme.heroText }]}>
             {quote ? formatCad(totals.runningTotalCents) : 'Build the quote'}
           </Text>
-          <Text style={[styles.totalMeta, tabularNums, { color: theme.heroMuted }]}>
-            {quote
-              ? `Quote ${formatCad(totals.quote.totalCents)}${quote.hstEnabled ? ' incl. 13% HST' : ''} · Signed changes ${formatCad(totals.signedChangeTotalCents)}`
-              : 'Add line items on site. The total updates as you type.'}
-          </Text>
+          {quote ? (
+            <>
+              <Text style={[styles.totalMeta, tabularNums, { color: theme.heroMuted }]}>
+                Quote {formatCad(totals.quote.totalCents)}
+                {quote.hstEnabled ? ' incl. 13% HST' : ''}
+              </Text>
+              <Text style={[styles.totalMeta, tabularNums, { color: theme.heroMuted }]}>
+                Signed changes {formatCad(totals.signedChangeTotalCents)}
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.totalMeta, { color: theme.heroMuted }]}>
+              Add line items on site. The total updates as you type.
+            </Text>
+          )}
         </HeroCard>
 
         <PrimaryButton label={nextAction.label} icon={nextAction.icon} onPress={nextAction.onPress} />
@@ -264,7 +296,7 @@ export default function JobDetailScreen() {
                 : 'No quote saved yet. Tap to build it.'}
             </Money>
             {quoteLocked && quote?.signatureSvg ? (
-              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
+              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
                 <SvgXml xml={quote.signatureSvg} width="100%" height={120} />
               </View>
             ) : null}
@@ -278,7 +310,7 @@ export default function JobDetailScreen() {
           </Card>
         </Tappable>
         {orders.length === 0 ? (
-          <Subtitle>No change orders yet. Log an extra or credit when the job changes.</Subtitle>
+          <Subtitle>No change orders yet.</Subtitle>
         ) : (
           orders.map((order) => (
             <Tappable key={order.id} onPress={() => router.push(`/jobs/${job.id}/change/${order.id}`)} style={{ width: '100%' }}>
@@ -309,7 +341,6 @@ export default function JobDetailScreen() {
 
         <SectionLabel>Job photos</SectionLabel>
         <PhotoStrip
-          emptyLabel="Add site photos for this job."
           uris={photos.map((photo) => photo.localUri)}
           onAdd={async (uri) => {
             await addJobPhoto(db, job.id, uri);
@@ -347,6 +378,7 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: 13, fontWeight: '800' },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   contact: {
+    minHeight: 40,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.md,
@@ -356,15 +388,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconAction: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
   totalLabel: { fontSize: 13, fontWeight: '700' },
-  total: { fontSize: 32, fontWeight: '800' },
+  total: { fontSize: 28, fontWeight: '800' },
   totalMeta: { fontSize: 14, lineHeight: 20 },
   signedBanner: {
     borderWidth: 1,

@@ -359,13 +359,18 @@ export interface SignedProofRecord extends ChangeOrder {
   clientName: string;
   siteAddress: string;
   clientPhone: string;
+  hstEnabled: boolean;
 }
 
 export async function listSignedProofRecords(db: SQLiteDatabase): Promise<SignedProofRecord[]> {
-  const rows = await db.getAllAsync<ChangeOrderRow & { client_name: string; site_address: string; client_phone: string }>(
-    `SELECT change_orders.*, jobs.client_name, jobs.site_address, jobs.client_phone
+  const rows = await db.getAllAsync<
+    ChangeOrderRow & { client_name: string; site_address: string; client_phone: string; hst_enabled: number }
+  >(
+    `SELECT change_orders.*, jobs.client_name, jobs.site_address, jobs.client_phone,
+            COALESCE(quotes.hst_enabled, jobs.hst_enabled) AS hst_enabled
      FROM change_orders
      JOIN jobs ON jobs.id = change_orders.job_id
+     LEFT JOIN quotes ON quotes.job_id = jobs.id
      WHERE change_orders.status = 'signed'
      ORDER BY COALESCE(change_orders.signed_at_utc, change_orders.updated_at) DESC`,
   );
@@ -374,6 +379,7 @@ export async function listSignedProofRecords(db: SQLiteDatabase): Promise<Signed
     clientName: row.client_name,
     siteAddress: row.site_address,
     clientPhone: row.client_phone,
+    hstEnabled: row.hst_enabled === 1,
   }));
 }
 

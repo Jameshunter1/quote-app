@@ -20,6 +20,7 @@ import {
   Tappable,
   Title,
 } from '@/components/ui';
+import { BottomTabInset } from '@/constants/theme';
 import { PRICE_CATEGORIES } from '@/data/seedPriceItems';
 import { deletePriceItem, listPriceItems, upsertPriceItem } from '@/db/repository';
 import { formatCad, parseMoneyInput } from '@/domain/money';
@@ -109,8 +110,11 @@ export default function PriceListScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
-        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 12, paddingBottom: BottomTabInset }}
+          keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <Title>Price list</Title>
             <SyncBadge compact />
@@ -129,9 +133,15 @@ export default function PriceListScreen() {
           />
           {showForm ? (
             <Card>
-              <Field label="Item name" value={name} onChangeText={setName} />
-              <Field label="Unit" value={unit} onChangeText={setUnit} />
-              <Field label="Default rate (C$)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
+              <Field label="Item name" value={name} onChangeText={setName} placeholder="Pot light install" />
+              <Field label="Unit" value={unit} onChangeText={setUnit} placeholder="each" />
+              <Field
+                label="Default rate (C$)"
+                value={rate}
+                onChangeText={setRate}
+                keyboardType="decimal-pad"
+                placeholder="165.00"
+              />
               <Text style={{ color: theme.text, fontWeight: '700' }}>Category</Text>
               <View style={styles.chips}>
                 {PRICE_CATEGORIES.map((item) => (
@@ -194,8 +204,8 @@ export default function PriceListScreen() {
                             refresh();
                             notice('Price deleted');
                           }}
-                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.dangerWash }]}>
-                          <Icon name="trash-outline" size={16} color={theme.danger} />
+                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                          <Icon name="trash-outline" size={16} color={theme.accentDeep} />
                         </Tappable>
                       </View>
                     </View>
@@ -214,14 +224,12 @@ export default function PriceListScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  filterScroll: { flexGrow: 0, flexShrink: 0 },
-  filterRow: { gap: 8, alignItems: 'center', paddingRight: 8 },
   itemTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
   iconButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderWidth: 1,
     borderRadius: 8,
     alignItems: 'center',

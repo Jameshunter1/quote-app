@@ -42,7 +42,7 @@ export function BottomNav() {
             <Pressable
               key={tab.href}
               accessibilityRole="button"
-              onPress={() => router.push(tab.href)}
+              onPress={() => router.navigate(tab.href)}
               style={({ pressed }) => [
                 styles.tab,
                 {
@@ -65,9 +65,10 @@ export function BottomNav() {
 const styles = StyleSheet.create({
   bar: {
     borderTopWidth: 1,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.sm,
     overflow: 'hidden',
+    alignItems: 'center',
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: -4 },
@@ -76,7 +77,6 @@ const styles = StyleSheet.create({
   inner: {
     width: '100%',
     maxWidth: MaxContentWidth,
-    alignSelf: 'center',
     flexDirection: 'row',
     gap: Spacing.sm,
   },

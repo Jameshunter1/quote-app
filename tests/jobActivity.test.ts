@@ -48,7 +48,7 @@ describe('job activity copy', () => {
         awaitingSignature: false,
         now: NOW,
       }),
-    ).toBe('Quote waiting 1 hr ago · get it signed');
+    ).toBe('Waiting 1 hr ago · get it signed');
     expect(
       quoteNeedsFollowUp({
         hasQuote: true,
@@ -58,6 +58,15 @@ describe('job activity copy', () => {
         now: NOW,
       }),
     ).toBe(true);
+    expect(
+      quoteNeedsFollowUp({
+        hasQuote: true,
+        quoteUpdatedAt: '2026-12-24T12:00:00.000Z',
+        hasSignedChange: false,
+        awaitingSignature: false,
+        now: NOW,
+      }),
+    ).toBe(false);
     expect(
       quoteNeedsFollowUp({
         hasQuote: true,
@@ -87,7 +96,17 @@ describe('job activity copy', () => {
         quoteSigned: true,
         signedChangeCount: 1,
       }),
-    ).toBe('Signed changes');
+    ).toBe('Changes signed');
     expect(jobListStatus({ hasQuote: true, quoteSigned: false, signedChangeCount: 0 })).toBe('Quoted');
+    expect(
+      jobActivityLine({
+        hasQuote: true,
+        quoteSigned: true,
+        quoteSignedAt: '2026-12-24T14:58:00.000Z',
+        createdAt: '2026-12-24T13:00:00.000Z',
+        awaitingSignature: false,
+        now: NOW,
+      }),
+    ).toBe('Signed 2 min ago · locked');
   });
 });

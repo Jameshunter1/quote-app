@@ -26,7 +26,7 @@ export function jobStatusPillLabel(input: {
     return 'Needs signature';
   }
   if (input.signedChangeCount > 0) {
-    return 'Signed changes';
+    return 'Changes signed';
   }
   if (input.quoteSigned) {
     return 'Quote signed';
@@ -91,19 +91,19 @@ export function jobActivityLine(input: {
   const now = input.now ?? new Date();
   if (input.awaitingSignature) {
     const when = input.unsignedSince ? formatRelativeTime(input.unsignedSince, now) : 'today';
-    return `Change waiting ${when} · get it signed`;
+    return `Change waiting ${when}`;
   }
   if (input.signedAt) {
-    return `Signed ${formatRelativeTime(input.signedAt, now)} · proof locked`;
+    return `Signed ${formatRelativeTime(input.signedAt, now)} · locked`;
   }
   if (input.quoteSigned && input.quoteSignedAt) {
-    return `Quote signed ${formatRelativeTime(input.quoteSignedAt, now)} · proof locked`;
+    return `Signed ${formatRelativeTime(input.quoteSignedAt, now)} · locked`;
   }
   if (input.hasQuote && input.quoteUpdatedAt) {
     const age = formatRelativeTime(input.quoteUpdatedAt, now);
     return daysSince(input.quoteUpdatedAt, now) >= FOLLOW_UP_AFTER_DAYS
       ? `Quoted ${age} · no reply`
-      : `Quote waiting ${age} · get it signed`;
+      : `Waiting ${age} · get it signed`;
   }
   return `Draft ${formatRelativeTime(input.createdAt, now)} · build the quote`;
 }
@@ -119,13 +119,10 @@ export function quoteNeedsFollowUp(input: {
   if (input.awaitingSignature) {
     return true;
   }
-  if (input.hasQuote && !input.quoteSigned) {
-    return true;
-  }
-  if (!input.hasQuote || !input.quoteUpdatedAt || input.hasSignedChange) {
+  if (!input.hasQuote || input.quoteSigned || !input.quoteUpdatedAt || input.hasSignedChange) {
     return false;
   }
-  return false;
+  return daysSince(input.quoteUpdatedAt, input.now ?? new Date()) >= FOLLOW_UP_AFTER_DAYS;
 }
 
 export function syncBadgeLabel(input: {

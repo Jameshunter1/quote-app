@@ -18,7 +18,7 @@ import {
   Surface,
   Tappable,
 } from '@/components/ui';
-import { Radius, Spacing, tabularNums } from '@/constants/theme';
+import { BottomTabInset, Radius, Spacing, tabularNums } from '@/constants/theme';
 import { getQuoteForJob, getJobRunningTotalCents, listChangeOrders, listJobs, listQuoteLines } from '@/db/repository';
 import { jobActivityLine, jobListStatus, jobScopeSummary, jobStatusPillLabel, quoteNeedsFollowUp, type JobListStatus } from '@/domain/jobActivity';
 import { formatCad } from '@/domain/money';
@@ -93,7 +93,7 @@ function QuickAction({
         {
           borderColor: theme.border,
           backgroundColor: disabled ? theme.surfaceMuted : theme.backgroundElement,
-          opacity: disabled ? 0.55 : 1,
+          opacity: disabled ? 0.72 : 1,
         },
       ]}>
       <Icon name={icon} size={16} color={disabled ? theme.disabled : theme.accent} />
@@ -193,7 +193,7 @@ export default function JobsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
+      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
         <HeroCard style={styles.hero}>
           <View style={styles.brandRow}>
             <View style={{ gap: 2, flex: 1 }}>
@@ -211,15 +211,13 @@ export default function JobsScreen() {
               <View
                 style={[
                   styles.signStat,
-                  signatureCount > 0
-                    ? { backgroundColor: '#FFFFFF' }
-                    : { backgroundColor: 'rgba(255,255,255,0.22)' },
+                  { backgroundColor: theme.cardFrom },
                 ]}>
                 <Text
                   style={[
                     styles.signStatText,
                     tabularNums,
-                    { color: signatureCount > 0 ? theme.accentDeep : theme.heroAccent },
+                    { color: theme.accentDeep },
                   ]}>
                   {signatureCount} to sign
                 </Text>
@@ -236,7 +234,7 @@ export default function JobsScreen() {
                 <Text style={[styles.nudgeTitle, { color: theme.warning }]}>
                   {followUps.length === 1 ? 'Follow up on this job' : `${followUps.length} jobs need a follow-up`}
                 </Text>
-                <Text style={{ color: theme.text, fontWeight: '700' }} numberOfLines={2}>
+                <Text style={{ color: theme.text, fontWeight: '700' }} numberOfLines={1}>
                   {followUps[0].clientName} · {followUps[0].activity}
                 </Text>
               </View>
@@ -263,8 +261,8 @@ export default function JobsScreen() {
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: BottomTabInset }}
           ListEmptyComponent={
             <EmptyState
               icon={jobs.length === 0 ? 'briefcase-outline' : 'search-outline'}
@@ -309,7 +307,7 @@ export default function JobsScreen() {
                   </View>
                   <View style={styles.cardBody}>
                     <View style={styles.cardTop}>
-                      <Text style={[styles.jobName, { color: theme.text }]} numberOfLines={1}>
+                      <Text style={[styles.jobName, { color: theme.text }]} numberOfLines={2}>
                         {item.clientName}
                       </Text>
                       <Pill
@@ -445,8 +443,8 @@ const styles = StyleSheet.create({
   },
   avatarLabel: { fontSize: 14, fontWeight: '800' },
   cardBody: { flex: 1, gap: 3 },
-  cardTop: { gap: 6 },
-  jobName: { fontSize: 17, fontWeight: '800' },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  jobName: { fontSize: 17, fontWeight: '800', flex: 1, minWidth: 0 },
   scope: { fontSize: 14, fontWeight: '700' },
   activity: { fontSize: 13, lineHeight: 18, fontWeight: '800' },
   quickRow: { flexDirection: 'row', gap: Spacing.sm },

@@ -1,8 +1,8 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { Card, ErrorText, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
@@ -30,17 +30,18 @@ export default function AiDraftScreen() {
   const [error, setError] = useState('');
   const canGenerate = Boolean(notes.trim() || photos.length > 0 || voiceUri);
 
-  useEffect(() => {
-    AudioModule.requestRecordingPermissionsAsync();
-    setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-  }, []);
-
   async function toggleRecord() {
     if (recorderState.isRecording) {
       await recorder.stop();
       setVoiceUri(recorder.uri ?? null);
       return;
     }
+    const permission = await AudioModule.requestRecordingPermissionsAsync();
+    if (!permission.granted) {
+      setError('Allow microphone access to record a voice note.');
+      return;
+    }
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
     await recorder.prepareToRecordAsync();
     recorder.record();
   }
@@ -91,55 +92,66 @@ export default function AiDraftScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        <Subtitle>
-          Talk through the job or type notes. If you are offline, SiteProof still builds an editable draft from your notes
-          and price list.
-        </Subtitle>
-        <Card>
-          <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>1. Capture the job</Text>
-          <Subtitle>Use any one of voice, notes, or photos. Offline drafts still use your price list.</Subtitle>
-          <SecondaryButton
-            label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
-            icon={recorderState.isRecording ? 'stop-circle-outline' : 'mic-outline'}
-            onPress={toggleRecord}
-          />
-          {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
-          <Field
-            label="Typed notes"
-            hint="Useful if the site is too loud for a voice note."
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            style={{ minHeight: 96, textAlignVertical: 'top' }}
-          />
-          <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
-        </Card>
-        <ErrorText>{error}</ErrorText>
-        <PrimaryButton
-          label="Generate editable draft"
-          icon="sparkles-outline"
-          disabled={!canGenerate}
-          onPress={generate}
-        />
-        {draft ? (
+      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          keyboardShouldPersistTaps="handled">
+          <Subtitle>
+            Talk through the job or type notes. If you are offline, SiteProof still builds an editable draft from your notes
+            and price list.
+          </Subtitle>
           <Card>
-            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>2. Review the draft</Text>
-            <Pill
-              label={draft.source === 'local-fallback' ? 'Local draft' : 'AI draft'}
-              icon={draft.source === 'local-fallback' ? 'phone-portrait-outline' : 'sparkles-outline'}
-              tone={draft.source === 'local-fallback' ? 'warning' : 'success'}
+            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>1. Capture the job</Text>
+            <Subtitle>Use any one of voice, notes, or photos. Offline drafts still use your price list.</Subtitle>
+            <SecondaryButton
+              label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
+              icon={recorderState.isRecording ? 'stop-circle-outline' : 'mic-outline'}
+              onPress={toggleRecord}
             />
-            <Text style={{ color: theme.textSecondary }}>{draft.transcript}</Text>
-            {draft.lines.map((line) => (
-              <Money key={`${line.name}-${line.unit}`} style={{ color: theme.text }}>
-                {line.quantity} {line.unit} · {line.name} · {formatCad(line.unitPriceCents)}
-              </Money>
-            ))}
-            <PrimaryButton label="Review and edit quote" icon="arrow-forward" onPress={applyDraft} />
+            {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
+            <Field
+              label="Typed notes"
+              hint="Useful if the site is too loud for a voice note."
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              placeholder="Describe the work, materials, and access"
+              style={{ minHeight: 96, textAlignVertical: 'top' }}
+            />
+            <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
           </Card>
-        ) : null}
-      </ScrollView>
+          {draft ? (
+            <Card>
+              <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>2. Review the draft</Text>
+              <Pill
+                label={draft.source === 'local-fallback' ? 'Local draft' : 'AI draft'}
+                icon={draft.source === 'local-fallback' ? 'phone-portrait-outline' : 'sparkles-outline'}
+                tone={draft.source === 'local-fallback' ? 'warning' : 'success'}
+              />
+              <Text style={{ color: theme.textSecondary }}>{draft.transcript}</Text>
+              {draft.lines.map((line) => (
+                <Money key={`${line.name}-${line.unit}`} style={{ color: theme.text }}>
+                  {line.quantity} {line.unit} · {line.name} · {formatCad(line.unitPriceCents)}
+                </Money>
+              ))}
+            </Card>
+          ) : null}
+        </ScrollView>
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
+          <ErrorText>{error}</ErrorText>
+          {draft ? (
+            <PrimaryButton label="Review and edit quote" icon="arrow-forward" onPress={applyDraft} />
+          ) : (
+            <PrimaryButton
+              label="Generate editable draft"
+              icon="sparkles-outline"
+              disabled={!canGenerate}
+              onPress={generate}
+            />
+          )}
+        </View>
+      </View>
     </Screen>
   );
 }

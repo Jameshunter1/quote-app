@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
 import { Card, Field, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, Title, ToggleRow } from '@/components/ui';
+import { BottomTabInset } from '@/constants/theme';
 import { getSettings, saveSettings } from '@/db/repository';
 import type { AppSettings } from '@/domain/types';
 import { isSupabaseConfigured } from '@/services/config';
@@ -67,8 +68,11 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
-        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 12, paddingBottom: BottomTabInset }}
+          keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Title>Settings</Title>
             <SyncBadge compact />
@@ -76,15 +80,15 @@ export default function SettingsScreen() {
           <Subtitle>
             {configured
               ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed proof records.'
-              : 'This device is in local mode. Jobs, quotes, and signatures still work with no account.'}
+              : 'Local mode. Jobs, quotes, and signatures still work with no account.'}
           </Subtitle>
           <SectionLabel>COMPANY PROFILE</SectionLabel>
-          <Card>
+          <Card style={{ padding: 12 }}>
             <Field
               label="Company name"
-              hint="Shown at the top of quote and change-order PDFs."
               value={settings.companyName}
               onChangeText={(companyName) => setSettings((current) => ({ ...current, companyName }))}
+              placeholder="SiteProof Contracting"
             />
             <Field
               label="Contractor name"
@@ -102,7 +106,7 @@ export default function SettingsScreen() {
             <PrimaryButton label="Save company details" icon="save-outline" onPress={save} />
           </Card>
           <SectionLabel>TAX & DEFAULTS</SectionLabel>
-          <Card>
+          <Card style={{ padding: 12 }}>
             <ToggleRow
               label="Default Ontario HST (13%)"
               hint="New jobs start with this tax setting."
@@ -111,7 +115,7 @@ export default function SettingsScreen() {
             />
           </Card>
           <SectionLabel>CLOUD SYNC</SectionLabel>
-          <Card>
+          <Card style={{ padding: 12 }}>
             {configured ? (
               localMode ? (
                 <>
@@ -139,7 +143,7 @@ export default function SettingsScreen() {
                 </>
               )
             ) : (
-              <Subtitle>Cloud sync stays off until Supabase credentials are added. Local jobs and signatures keep working.</Subtitle>
+              <Subtitle>Cloud sync stays off until credentials are added. Local jobs and signatures still work.</Subtitle>
             )}
           </Card>
         </ScrollView>

@@ -73,6 +73,7 @@ describe('quote PDF HTML', () => {
     expect(html).toContain('Job photo');
     expect(html).toContain('tabular-nums');
     expect(html).toContain('class="totals"');
+    expect(html).toContain('background: #1E3A8A');
   });
 
   it('includes the customer signature on a signed quote', () => {
@@ -142,5 +143,6 @@ describe('quote PDF HTML', () => {
     expect(html).toContain('Extra pot light');
     expect(html).toContain('Approved and locked');
     expect(html).toContain('Customer signature');
+    expect(html).toContain('C$186.45');
   });
 });

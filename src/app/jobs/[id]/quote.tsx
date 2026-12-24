@@ -13,6 +13,7 @@ import {
   EmptyState,
   Field,
   HeroCard,
+  MissingState,
   Money,
   Pill,
   SearchField,
@@ -71,6 +72,7 @@ export default function QuoteScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -98,6 +100,7 @@ export default function QuoteScreen() {
           })),
         );
       }
+      setLoaded(true);
     })();
   }, [db, id]);
 
@@ -220,6 +223,27 @@ export default function QuoteScreen() {
         }
       : null;
 
+  if (!loaded) {
+    return (
+      <Screen>
+        <Subtitle>Loading quote…</Subtitle>
+      </Screen>
+    );
+  }
+
+  if (!job) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
   if (quote && isQuoteLocked(quote) && job) {
     const lockedTotals = quoteTotals(
       lines.map((line) => ({
@@ -230,80 +254,85 @@ export default function QuoteScreen() {
     );
     return (
       <Screen>
-        <ScrollView contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}>
-          <Pill label="Signed and locked" icon="lock-closed" tone="success" />
-          <Subtitle>This proof record cannot be edited. Save or share the PDF if the customer wants a copy.</Subtitle>
-          <HeroCard tone="proof">
-            <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
-              VERIFIED PROOF
-            </Text>
-            <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{job.clientName}</Text>
-            <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{job.siteAddress || 'No site address'}</Text>
-            <Money style={{ color: theme.heroText, fontWeight: '800', fontSize: 28 }}>
-              {formatCad(lockedTotals.totalCents)}
-            </Money>
-            <Text style={{ color: theme.heroMuted }}>
-              Signed by {quote.customerName} · {quote.signedAtLocal}
-            </Text>
-          </HeroCard>
-          {lines.map((line) => (
-            <Surface key={line.key} style={styles.lineCard}>
-              <View style={styles.lineHeader}>
-                <Text style={{ color: theme.text, fontWeight: '800', flex: 1 }}>{line.name}</Text>
-                <Money style={[styles.lineTotal, { color: theme.ink }]}>
-                  {formatCad(lineTotalCents(parseQuantityInput(line.quantity) ?? 0, parseMoneyInput(line.unitPrice) ?? 0))}
+        <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <ScrollView
+            style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+            contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}>
+            <Pill label="Signed and locked" icon="lock-closed" tone="success" />
+            <Subtitle>This proof record cannot be edited. Save or share the PDF if the customer wants a copy.</Subtitle>
+            <HeroCard tone="proof">
+              <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
+                VERIFIED PROOF
+              </Text>
+              <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{job.clientName}</Text>
+              <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{job.siteAddress || 'No site address'}</Text>
+              <Money style={{ color: theme.heroText, fontWeight: '800', fontSize: 28 }}>
+                {formatCad(lockedTotals.totalCents)}
+              </Money>
+              <Text style={{ color: theme.heroMuted }}>
+                Signed by {quote.customerName} · {quote.signedAtLocal}
+              </Text>
+            </HeroCard>
+            {lines.map((line) => (
+              <Surface key={line.key} style={styles.lineCard}>
+                <View style={styles.lineHeader}>
+                  <Text style={{ color: theme.text, fontWeight: '800', flex: 1 }}>{line.name}</Text>
+                  <Money style={[styles.lineTotal, { color: theme.ink }]}>
+                    {formatCad(lineTotalCents(parseQuantityInput(line.quantity) ?? 0, parseMoneyInput(line.unitPrice) ?? 0))}
+                  </Money>
+                </View>
+                <Text style={{ color: theme.textSecondary }}>
+                  {line.quantity} {line.unit} · {formatCad(parseMoneyInput(line.unitPrice) ?? 0)}
+                </Text>
+              </Surface>
+            ))}
+            <Card>
+              <View style={styles.proofRow}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Subtotal</Text>
+                <Money style={{ color: theme.text, fontWeight: '800' }}>{formatCad(lockedTotals.subtotalCents)}</Money>
+              </View>
+              <View style={styles.proofRow}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>{quote.hstEnabled ? '13% HST' : 'HST'}</Text>
+                <Money style={{ color: theme.text, fontWeight: '800' }}>
+                  {quote.hstEnabled ? formatCad(lockedTotals.hstCents) : 'Not applied'}
                 </Money>
               </View>
-              <Text style={{ color: theme.textSecondary }}>
-                {line.quantity} {line.unit} · {formatCad(parseMoneyInput(line.unitPrice) ?? 0)}
-              </Text>
-            </Surface>
-          ))}
-          <Card>
-            <View style={styles.proofRow}>
-              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Subtotal</Text>
-              <Money style={{ color: theme.text, fontWeight: '800' }}>{formatCad(lockedTotals.subtotalCents)}</Money>
-            </View>
-            <View style={styles.proofRow}>
-              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>{quote.hstEnabled ? '13% HST' : 'HST'}</Text>
-              <Money style={{ color: theme.text, fontWeight: '800' }}>
-                {quote.hstEnabled ? formatCad(lockedTotals.hstCents) : 'Not applied'}
-              </Money>
-            </View>
-            <View style={styles.proofRow}>
-              <Text style={{ color: theme.text, fontWeight: '800' }}>Total</Text>
-              <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>{formatCad(lockedTotals.totalCents)}</Money>
-            </View>
-            {notes ? <Text style={{ color: theme.text }}>{notes}</Text> : null}
-            <View style={styles.proofRow}>
-              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer</Text>
-              <Text style={{ color: theme.text, fontWeight: '800' }}>{quote.customerName}</Text>
-            </View>
-            <View style={styles.proofRow}>
-              <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
-              <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{quote.signedAtLocal}</Text>
-            </View>
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>UTC {quote.signedAtUtc}</Text>
-            {quote.signatureSvg ? (
-              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
-                <SvgXml xml={quote.signatureSvg} width="100%" height={180} />
+              <View style={styles.proofRow}>
+                <Text style={{ color: theme.text, fontWeight: '800' }}>Total</Text>
+                <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>{formatCad(lockedTotals.totalCents)}</Money>
               </View>
-            ) : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Proof hash</Text>
-            <Text style={{ color: theme.text, fontSize: 12 }}>{quote.contentHash}</Text>
-            <SecondaryButton
-              label="Copy proof hash"
-              icon="copy-outline"
-              onPress={async () => {
-                if (!quote.contentHash) return;
-                await Clipboard.setStringAsync(quote.contentHash);
-                notice('Proof hash copied');
-              }}
-            />
-          </Card>
-          <PrimaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
-          <SecondaryButton label="Back to job" icon="arrow-back" onPress={() => router.replace(`/jobs/${job.id}`)} />
-        </ScrollView>
+              {notes ? <Text style={{ color: theme.text }}>{notes}</Text> : null}
+              <View style={styles.proofRow}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer</Text>
+                <Text style={{ color: theme.text, fontWeight: '800' }}>{quote.customerName}</Text>
+              </View>
+              <View style={styles.proofRow}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
+                <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{quote.signedAtLocal}</Text>
+              </View>
+              {quote.signatureSvg ? (
+                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
+                  <SvgXml xml={quote.signatureSvg} width="100%" height={180} />
+                </View>
+              ) : null}
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Proof hash</Text>
+              <Text style={{ color: theme.text, fontSize: 12 }}>{quote.contentHash}</Text>
+              <SecondaryButton
+                label="Copy proof hash"
+                icon="copy-outline"
+                onPress={async () => {
+                  if (!quote.contentHash) return;
+                  await Clipboard.setStringAsync(quote.contentHash);
+                  notice('Proof hash copied');
+                }}
+              />
+            </Card>
+          </ScrollView>
+          <View style={{ gap: Spacing.sm, paddingTop: Spacing.sm, paddingBottom: Spacing.md, flexShrink: 0 }}>
+            <PrimaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
+            <SecondaryButton label="Back to job" icon="arrow-back" onPress={() => router.replace(`/jobs/${job.id}`)} />
+          </View>
+        </View>
         {exportInput ? (
           <ExportSheet
             visible={showExport}
@@ -317,10 +346,10 @@ export default function QuoteScreen() {
   }
 
   return (
-    <Screen style={{ paddingBottom: 0 }}>
+    <Screen>
       <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <ScrollView
-          style={{ flex: 1, minHeight: 0 }}
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}
           keyboardShouldPersistTaps="handled">
           {job ? <Title>{job.clientName}</Title> : null}
@@ -347,7 +376,7 @@ export default function QuoteScreen() {
                   value={line.name}
                   onChangeText={(value) => updateLine(index, { name: value })}
                   placeholder="Item name"
-                  placeholderTextColor={theme.textSecondary}
+                  placeholderTextColor={theme.placeholder}
                   style={[styles.nameInput, { color: theme.text, borderColor: theme.border }]}
                 />
                 <Money style={[styles.lineTotal, { color: theme.ink }]}>
@@ -365,7 +394,7 @@ export default function QuoteScreen() {
                   accessibilityLabel="Remove line"
                   onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
                   style={[styles.iconButton, { borderColor: theme.border }]}>
-                  <Icon name="trash-outline" size={16} color={theme.danger} />
+                  <Icon name="trash-outline" size={16} color={theme.accentDeep} />
                 </Tappable>
               </View>
               <View style={styles.controls}>
@@ -422,7 +451,14 @@ export default function QuoteScreen() {
               </View>
             </Surface>
           ))}
-          <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
+          <Field
+            label="Quote notes"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            placeholder="Optional notes for the customer"
+            style={{ minHeight: 80, textAlignVertical: 'top' }}
+          />
           <ToggleRow
             label="Apply Ontario HST (13%)"
             hint="HST is calculated on the quote subtotal."
@@ -453,7 +489,12 @@ export default function QuoteScreen() {
           <PrimaryButton
             label="Get customer signature"
             icon="create-outline"
+            disabled={!lines.some((line) => line.name.trim())}
             onPress={async () => {
+              if (!lines.some((line) => line.name.trim())) {
+                notice('Add a line first', 'Save at least one named line before asking for a signature.');
+                return;
+              }
               const saved = await persistQuote();
               if (saved && id) {
                 router.push(`/jobs/${id}/sign-quote`);
@@ -465,7 +506,12 @@ export default function QuoteScreen() {
               <SecondaryButton label="Save" icon="checkmark" onPress={save} />
             </View>
             <View style={{ flex: 1 }}>
-              <SecondaryButton label="Export" icon="share-outline" onPress={openExport} />
+              <SecondaryButton
+                label="Export"
+                icon="share-outline"
+                disabled={!lines.some((line) => line.name.trim())}
+                onPress={openExport}
+              />
             </View>
           </View>
         </Surface>
@@ -521,8 +567,8 @@ const styles = StyleSheet.create({
   },
   lineTotal: { fontSize: 16, fontWeight: '800', flexShrink: 0 },
   iconButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     flexShrink: 0,
     borderWidth: 1,
     borderRadius: Radius.control,
@@ -534,7 +580,7 @@ const styles = StyleSheet.create({
   controlLabel: { fontSize: 12, fontWeight: '700', lineHeight: 16 },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepper: {
-    width: 32,
+    width: 40,
     height: 40,
     borderWidth: 1,
     borderRadius: Radius.control,

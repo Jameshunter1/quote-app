@@ -36,7 +36,7 @@ export const Colors = {
     backgroundSelected: '#DBEAFE',
     surfaceMuted: '#EFF6FF',
     textSecondary: '#1E3A5F',
-    placeholder: '#7A93B0',
+    placeholder: '#5B7594',
     border: '#C5D7EC',
     borderStrong: '#7A93B0',
     accent: '#1D4ED8',
@@ -51,14 +51,14 @@ export const Colors = {
     signedWash: '#DBEAFE',
     locked: '#1E3A8A',
     lockedWash: '#EFF6FF',
-    danger: '#B91C1C',
-    dangerWash: '#FEF2F2',
+    danger: '#1E3A8A',
+    dangerWash: '#DBEAFE',
     success: '#1D4ED8',
     successWash: '#DBEAFE',
     warning: '#1E40AF',
     warningWash: '#EFF6FF',
-    offline: '#B91C1C',
-    offlineWash: '#FEF2F2',
+    offline: '#1E3A8A',
+    offlineWash: '#EFF6FF',
     pending: '#1E40AF',
     pendingWash: '#EFF6FF',
     synced: '#1D4ED8',
@@ -96,7 +96,7 @@ export const Colors = {
     heroText: '#FFFFFF',
     heroMuted: '#E2E8F0',
     heroAccent: '#DBEAFE',
-    heroWarn: '#FDE68A',
+    heroWarn: '#FFFFFF',
     dockFrom: '#1E293B',
     dockTo: '#172033',
     tabFrom: '#1E293B',
@@ -119,14 +119,14 @@ export const Colors = {
     signedWash: '#1E3A8A',
     locked: '#93C5FD',
     lockedWash: '#1E3A5F',
-    danger: '#FCA5A5',
-    dangerWash: '#7F1D1D',
+    danger: '#93C5FD',
+    dangerWash: '#1E3A5F',
     success: '#93C5FD',
     successWash: '#1E3A8A',
     warning: '#BFDBFE',
     warningWash: '#1E3A5F',
-    offline: '#FCA5A5',
-    offlineWash: '#7F1D1D',
+    offline: '#93C5FD',
+    offlineWash: '#1E3A5F',
     pending: '#BFDBFE',
     pendingWash: '#1E3A5F',
     synced: '#93C5FD',
@@ -185,6 +185,6 @@ export const Radius = {
 } as const;
 
 export const TouchTarget = 48;
-export const BottomTabInset = 84;
+export const BottomTabInset = 32;
 export const MaxContentWidth = 960;
 export const tabularNums = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };

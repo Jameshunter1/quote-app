@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
-import { ErrorText, Field, HeroCard, Money, PrimaryButton, Screen } from '@/components/ui';
-import { buildSignatureCapture, getChangeOrder, getJob, signAndLockChangeOrder } from '@/db/repository';
-import { formatCad } from '@/domain/money';
-import type { ChangeOrder } from '@/domain/types';
+import { ErrorText, Field, HeroCard, MissingState, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { buildSignatureCapture, getChangeOrder, getJob, getQuoteForJob, signAndLockChangeOrder } from '@/db/repository';
+import { applyHst, formatCad } from '@/domain/money';
+import type { ChangeOrder, Job } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
 
@@ -17,22 +17,30 @@ export default function SignChangeOrderScreen() {
   const theme = useTheme();
   const { refresh } = useAppState();
   const [order, setOrder] = useState<ChangeOrder | null>(null);
+  const [job, setJob] = useState<Job | null>(null);
+  const [hstEnabled, setHstEnabled] = useState(true);
   const [customerName, setCustomerName] = useState('');
   const [signatureSvg, setSignatureSvg] = useState('');
   const [hasInk, setHasInk] = useState(false);
   const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const canApprove = Boolean(customerName.trim() && hasInk);
 
   useEffect(() => {
     if (!changeId) return;
     (async () => {
-      setOrder(await getChangeOrder(db, changeId));
+      const nextOrder = await getChangeOrder(db, changeId);
+      setOrder(nextOrder);
       if (id) {
-        const job = await getJob(db, id);
-        if (job?.clientName) {
-          setCustomerName(job.clientName);
+        const nextJob = await getJob(db, id);
+        const quote = await getQuoteForJob(db, id);
+        setJob(nextJob);
+        setHstEnabled(quote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
+        if (nextJob?.clientName) {
+          setCustomerName(nextJob.clientName);
         }
       }
+      setLoaded(true);
     })();
   }, [changeId, db, id]);
 
@@ -51,63 +59,102 @@ export default function SignChangeOrderScreen() {
     }
   }
 
+  if (!loaded) {
+    return (
+      <Screen>
+        <Subtitle>Loading change order…</Subtitle>
+      </Screen>
+    );
+  }
+
+  if (!job || !order || !id || !changeId) {
+    return (
+      <Screen>
+        <MissingState
+          title="Change order not found"
+          body="This change order is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+        />
+      </Screen>
+    );
+  }
+
+  if (order.locked || order.status === 'signed') {
+    return (
+      <Screen>
+        <Subtitle>This change order is already signed and locked.</Subtitle>
+        <PrimaryButton
+          label="View proof"
+          icon="lock-closed"
+          onPress={() => router.replace(`/jobs/${id}/change/${changeId}`)}
+        />
+      </Screen>
+    );
+  }
+
+  const totals = applyHst(order.priceDeltaCents, hstEnabled);
+
   return (
     <Screen>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
-        keyboardShouldPersistTaps="handled">
-        <HeroCard tone="hub">
-          <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
-            CUSTOMER APPROVAL
-          </Text>
-          <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>
-            Hand the phone to the customer. After they sign, this change order locks and cannot be edited.
-          </Text>
-          {order ? (
-            <>
-              <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
-              <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{order.description || 'No extra details'}</Text>
-              <Money style={{ color: theme.heroText, fontSize: 28, fontWeight: '800' }}>
-                {formatCad(order.priceDeltaCents)} before HST
-              </Money>
-            </>
-          ) : null}
-        </HeroCard>
-        <Field
-          label="Customer name"
-          value={customerName}
-          onChangeText={(value) => {
-            setCustomerName(value);
-            setError('');
-          }}
-          autoCapitalize="words"
-          placeholder="Name as it should appear on the proof"
-        />
-        <SignaturePad
-          onChange={(svg, ink) => {
-            setSignatureSvg(svg);
-            setHasInk(ink);
-            if (ink) {
+      <KeyboardAvoidingView
+        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          keyboardShouldPersistTaps="handled">
+          <HeroCard tone="hub">
+            <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
+              CUSTOMER APPROVAL
+            </Text>
+            <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>
+              Hand the phone to the customer. After they sign, this change order locks and cannot be edited.
+            </Text>
+            <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
+            <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{order.description || 'No extra details'}</Text>
+            <Money style={{ color: theme.heroText, fontSize: 28, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Money>
+            <Text style={{ color: theme.heroMuted }}>
+              {hstEnabled
+                ? `${formatCad(order.priceDeltaCents)} before HST · includes 13% HST`
+                : 'HST not applied'}
+            </Text>
+          </HeroCard>
+          <Field
+            label="Customer name"
+            value={customerName}
+            onChangeText={(value) => {
+              setCustomerName(value);
               setError('');
-            }
-          }}
-        />
-        <ErrorText>{error}</ErrorText>
-        {!canApprove ? (
-          <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
-            Name and signature required to lock.
-          </Text>
-        ) : null}
-      </ScrollView>
-      <View style={{ paddingTop: 8, paddingBottom: 16 }}>
-        <PrimaryButton
-          label="Approve and lock change"
-          icon="lock-closed"
-          disabled={!canApprove}
-          onPress={sign}
-        />
-      </View>
+            }}
+            autoCapitalize="words"
+            placeholder="Name as it should appear on the proof"
+          />
+          <SignaturePad
+            onChange={(svg, ink) => {
+              setSignatureSvg(svg);
+              setHasInk(ink);
+              if (ink) {
+                setError('');
+              }
+            }}
+          />
+          <ErrorText>{error}</ErrorText>
+        </ScrollView>
+        <View style={{ paddingTop: 8, paddingBottom: 16, gap: 8, flexShrink: 0 }}>
+          {!canApprove ? (
+            <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+              Name and signature required to lock.
+            </Text>
+          ) : null}
+          <PrimaryButton
+            label="Approve and lock change"
+            icon="lock-closed"
+            disabled={!canApprove}
+            onPress={sign}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

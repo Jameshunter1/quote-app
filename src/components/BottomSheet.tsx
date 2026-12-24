@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    backgroundColor: 'rgba(11, 31, 58, 0.48)',
   },
   sheet: {
     width: '100%',

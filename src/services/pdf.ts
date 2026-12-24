@@ -36,8 +36,7 @@ function signatureBlock(record: {
       <h2>Customer signature</h2>
       <div class="sig">${svg}</div>
       <p><strong>${escapeHtml(record.customerName ?? '')}</strong></p>
-      <p>Signed (local): ${escapeHtml(record.signedAtLocal ?? '')}</p>
-      <p>Signed (UTC): ${escapeHtml(record.signedAtUtc ?? '')}</p>
+      <p>Signed ${escapeHtml(record.signedAtLocal ?? '')}</p>
       <p class="hash">Record hash: ${escapeHtml(record.contentHash ?? '')}</p>
     </div>
   `;

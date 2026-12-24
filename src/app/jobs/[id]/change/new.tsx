@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { Card, ErrorText, Field, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
@@ -79,8 +79,13 @@ export default function NewChangeOrderScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+          keyboardShouldPersistTaps="handled">
           <Subtitle>Write the extra or credit in plain language, then add photos before asking for a signature.</Subtitle>
           <Card>
             <Field
@@ -91,13 +96,15 @@ export default function NewChangeOrderScreen() {
                 setTitle(value);
                 setError('');
               }}
+              placeholder="Extra pot lights in the kitchen"
             />
             <Field
               label="Details for the customer"
               value={description}
               onChangeText={setDescription}
               multiline
-              style={{ minHeight: 96, textAlignVertical: 'top' }}
+              placeholder="What the customer should see on the proof"
+              style={{ minHeight: 80, textAlignVertical: 'top' }}
             />
             <Field
               label="Price difference before HST (C$)"
@@ -108,6 +115,7 @@ export default function NewChangeOrderScreen() {
                 setError('');
               }}
               keyboardType="numbers-and-punctuation"
+              placeholder="165 or -150"
             />
             {preview ? (
               <ViewlessPreview
@@ -124,10 +132,12 @@ export default function NewChangeOrderScreen() {
             )}
           </Card>
           <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
+        </ScrollView>
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
           <ErrorText>{error}</ErrorText>
           <PrimaryButton label="Save and get signature" icon="create-outline" onPress={() => save('sign')} />
           <SecondaryButton label="Save draft change order" icon="save-outline" onPress={() => save('draft')} />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );

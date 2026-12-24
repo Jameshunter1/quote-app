@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
@@ -47,8 +47,13 @@ export default function NewJobScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          keyboardShouldPersistTaps="handled">
           <Subtitle>Only the customer name is required. You can add photos and the quote on the next screen.</Subtitle>
           <Card>
             <Field
@@ -95,9 +100,11 @@ export default function NewJobScreen() {
             value={hstEnabled}
             onValueChange={setHstEnabled}
           />
+        </ScrollView>
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
           <ErrorText>{error}</ErrorText>
           <PrimaryButton label="Save job and continue" icon="arrow-forward" onPress={save} />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );

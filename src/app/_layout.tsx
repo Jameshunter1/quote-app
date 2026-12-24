@@ -1,12 +1,13 @@
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Suspense, useEffect } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppCanvas } from '@/components/AppCanvas';
+import { Icon } from '@/components/Icon';
 import { ToastHost } from '@/components/ToastHost';
 import { Colors } from '@/constants/theme';
 import { initializeDatabase } from '@/db/database';
@@ -36,6 +37,16 @@ function AppStack() {
         headerTitleStyle: { fontWeight: '800' },
         headerShadowVisible: false,
         headerBackTitle: 'Back',
+        headerLeft: ({ canGoBack, tintColor }) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            hitSlop={8}
+            onPress={() => (canGoBack ? router.back() : router.replace('/'))}
+            style={{ paddingHorizontal: 4, paddingVertical: 4 }}>
+            <Icon name="chevron-back" size={24} color={typeof tintColor === 'string' ? tintColor : theme.text} />
+          </Pressable>
+        ),
         contentStyle: { backgroundColor: 'transparent' },
         animation: 'none',
       }}>

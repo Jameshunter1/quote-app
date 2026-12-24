@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
-import { ErrorText, Field, HeroCard, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { ErrorText, Field, HeroCard, MissingState, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
 import { Spacing, tabularNums } from '@/constants/theme';
 import { buildSignatureCapture, getJob, getQuoteForJob, listQuoteLines, signAndLockQuote } from '@/db/repository';
 import { formatCad, lineTotalCents } from '@/domain/money';
@@ -26,6 +26,7 @@ export default function SignQuoteScreen() {
   const [signatureSvg, setSignatureSvg] = useState('');
   const [hasInk, setHasInk] = useState(false);
   const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -38,6 +39,7 @@ export default function SignQuoteScreen() {
       if (nextJob?.clientName) {
         setCustomerName(nextJob.clientName);
       }
+      setLoaded(true);
     })();
   }, [db, id]);
 
@@ -56,10 +58,36 @@ export default function SignQuoteScreen() {
     }
   }
 
-  if (!job || !quote) {
+  if (!loaded) {
     return (
       <Screen>
         <Subtitle>Loading quote…</Subtitle>
+      </Screen>
+    );
+  }
+
+  if (!job) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
+  if (!quote) {
+    return (
+      <Screen>
+        <MissingState
+          title="No quote yet"
+          body="Build the quote before asking the customer to sign."
+          actionLabel="Back to quote"
+          onPress={() => router.replace(`/jobs/${id}/quote`)}
+        />
       </Screen>
     );
   }
@@ -73,81 +101,99 @@ export default function SignQuoteScreen() {
     );
   }
 
+  if (lines.length === 0) {
+    return (
+      <Screen>
+        <Subtitle>Add at least one quote line before asking for a signature.</Subtitle>
+        <PrimaryButton label="Back to quote" icon="arrow-back" onPress={() => router.replace(`/jobs/${id}/quote`)} />
+      </Screen>
+    );
+  }
+
   const totals = quoteTotals(lines, quote.hstEnabled);
 
   return (
     <Screen>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.lg }}
-        keyboardShouldPersistTaps="handled">
-        <HeroCard tone="hub">
-          <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
-            CUSTOMER APPROVAL
-          </Text>
-          <Text style={{ color: theme.heroText, fontSize: 24, fontWeight: '800' }}>{job.clientName}</Text>
-          <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>
-            {job.siteAddress || 'No site address'} · Review the quote, then sign to lock it.
-          </Text>
-          <Text style={[{ color: theme.heroText, fontSize: 32, fontWeight: '800' }, tabularNums]}>
-            {formatCad(totals.totalCents)}
-          </Text>
-          <Text style={{ color: theme.heroMuted }}>
-            {quote.hstEnabled ? 'Includes 13% HST' : 'HST not applied'} · {lines.length} line
-            {lines.length === 1 ? '' : 's'}
-          </Text>
-        </HeroCard>
-        <View style={{ gap: Spacing.sm }}>
-          {lines.map((line) => (
-            <View
-              key={line.id}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                gap: Spacing.md,
-                paddingVertical: 6,
-                borderBottomWidth: 1,
-                borderBottomColor: theme.border,
-              }}>
-              <Text style={{ color: theme.text, fontWeight: '700', flex: 1 }}>
-                {line.quantity} {line.unit} · {line.name}
-              </Text>
-              <Money style={{ color: theme.ink, fontWeight: '800' }}>
-                {formatCad(lineTotalCents(line.quantity, line.unitPriceCents))}
-              </Money>
-            </View>
-          ))}
-        </View>
-        {quote.notes ? <Text style={{ color: theme.textSecondary, lineHeight: 22 }}>{quote.notes}</Text> : null}
-        <Field
-          label="Customer name"
-          value={customerName}
-          onChangeText={(value) => {
-            setCustomerName(value);
-            setError('');
-          }}
-          autoCapitalize="words"
-          placeholder="Name as it should appear on the proof"
-        />
-        <SignaturePad
-          onChange={(svg, ink) => {
-            setSignatureSvg(svg);
-            setHasInk(ink);
-            if (ink) {
+      <KeyboardAvoidingView
+        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.lg }}
+          keyboardShouldPersistTaps="handled">
+          <HeroCard tone="hub">
+            <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
+              CUSTOMER APPROVAL
+            </Text>
+            <Text style={{ color: theme.heroText, fontSize: 24, fontWeight: '800' }}>{job.clientName}</Text>
+            <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>
+              {job.siteAddress || 'No site address'} · Review the quote, then sign to lock it.
+            </Text>
+            <Text style={[{ color: theme.heroText, fontSize: 32, fontWeight: '800' }, tabularNums]}>
+              {formatCad(totals.totalCents)}
+            </Text>
+            <Text style={{ color: theme.heroMuted }}>
+              {quote.hstEnabled ? 'Includes 13% HST' : 'HST not applied'} · {lines.length} line
+              {lines.length === 1 ? '' : 's'}
+            </Text>
+          </HeroCard>
+          <View style={{ gap: Spacing.sm }}>
+            {lines.map((line) => (
+              <View
+                key={line.id}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  gap: Spacing.md,
+                  paddingVertical: 6,
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.border,
+                }}>
+                <Text style={{ color: theme.text, fontWeight: '700', flex: 1 }}>
+                  {line.quantity} {line.unit} · {line.name}
+                </Text>
+                <Money style={{ color: theme.ink, fontWeight: '800' }}>
+                  {formatCad(lineTotalCents(line.quantity, line.unitPriceCents))}
+                </Money>
+              </View>
+            ))}
+          </View>
+          {quote.notes ? <Text style={{ color: theme.textSecondary, lineHeight: 22 }}>{quote.notes}</Text> : null}
+          <Field
+            label="Customer name"
+            value={customerName}
+            onChangeText={(value) => {
+              setCustomerName(value);
               setError('');
-            }
-          }}
-        />
-        <ErrorText>{error}</ErrorText>
-      </ScrollView>
-      <View style={{ paddingTop: Spacing.sm, paddingBottom: Spacing.md }}>
-        <PrimaryButton
-          label="Approve and lock quote"
-          icon="lock-closed"
-          disabled={!customerName.trim() || !hasInk}
-          onPress={sign}
-        />
-      </View>
+            }}
+            autoCapitalize="words"
+            placeholder="Name as it should appear on the proof"
+          />
+          <SignaturePad
+            onChange={(svg, ink) => {
+              setSignatureSvg(svg);
+              setHasInk(ink);
+              if (ink) {
+                setError('');
+              }
+            }}
+          />
+          <ErrorText>{error}</ErrorText>
+        </ScrollView>
+        <View style={{ paddingTop: Spacing.sm, paddingBottom: Spacing.md, gap: Spacing.sm, flexShrink: 0 }}>
+          {!customerName.trim() || !hasInk ? (
+            <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+              Name and signature required to lock.
+            </Text>
+          ) : null}
+          <PrimaryButton
+            label="Approve and lock quote"
+            icon="lock-closed"
+            disabled={!customerName.trim() || !hasInk}
+            onPress={sign}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

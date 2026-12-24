@@ -11,12 +11,10 @@ export function PhotoStrip({
   uris,
   onAdd,
   locked,
-  emptyLabel = 'Add photos so the work is easy to prove later.',
 }: {
   uris: string[];
   onAdd: (uri: string) => Promise<void> | void;
   locked?: boolean;
-  emptyLabel?: string;
 }) {
   const theme = useTheme();
   const [error, setError] = useState<string | null>(null);
@@ -35,31 +33,36 @@ export function PhotoStrip({
 
   return (
     <View style={styles.wrap}>
-      {uris.length === 0 ? (
-        <View style={[styles.empty, { borderColor: theme.border, backgroundColor: theme.cardFrom }]}>
-          <Icon name="images-outline" size={22} color={theme.textSecondary} />
-          <Text style={{ color: theme.textSecondary, fontWeight: '600', textAlign: 'center' }}>
-            {locked ? 'No photos on this record.' : emptyLabel}
-          </Text>
-        </View>
-      ) : (
-        <ScrollView horizontal contentContainerStyle={styles.row}>
-          {uris.map((uri) => (
-            <Image key={uri} source={{ uri }} style={styles.photo} contentFit="cover" />
-          ))}
-        </ScrollView>
-      )}
       {locked ? null : (
         <View style={styles.actions}>
           <View style={{ flex: 1 }}>
             <SecondaryButton label="Take photo" icon="camera-outline" onPress={() => add(true)} />
           </View>
           <View style={{ flex: 1 }}>
-            <SecondaryButton label="Choose photo" icon="images-outline" onPress={() => add(false)} />
+            <SecondaryButton label="Photos" icon="images-outline" onPress={() => add(false)} />
           </View>
         </View>
       )}
-      {error ? <Text style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
+      {uris.length === 0 && locked ? (
+        <View style={[styles.empty, { borderColor: theme.border, backgroundColor: theme.cardFrom }]}>
+          <Icon name="images-outline" size={22} color={theme.textSecondary} />
+          <Text style={{ color: theme.textSecondary, fontWeight: '600', textAlign: 'center' }}>
+            No photos on this record.
+          </Text>
+        </View>
+      ) : uris.length === 0 ? null : (
+        <ScrollView horizontal contentContainerStyle={styles.row}>
+          {uris.map((uri) => (
+            <Image
+              key={uri}
+              source={{ uri }}
+              style={[styles.photo, { backgroundColor: theme.surfaceMuted }]}
+              contentFit="cover"
+            />
+          ))}
+        </ScrollView>
+      )}
+      {error ? <Text style={[styles.error, { color: theme.accentDeep }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -67,9 +70,9 @@ export function PhotoStrip({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   row: { gap: 10 },
-  photo: { width: 120, height: 120, borderRadius: 12, backgroundColor: '#E2E8F0' },
+  photo: { width: 120, height: 120, borderRadius: 12 },
   empty: {
-    minHeight: 88,
+    minHeight: 76,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: 12,

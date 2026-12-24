@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
-import { Card, ErrorText, Field, PrimaryButton, Screen, ToggleRow } from '@/components/ui';
+import { Card, ErrorText, Field, MissingState, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { getJob, updateJob } from '@/db/repository';
 import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
 import { notice } from '@/services/notice';
@@ -20,19 +20,47 @@ export default function EditJobScreen() {
   const [notes, setNotes] = useState('');
   const [hstEnabled, setHstEnabled] = useState(true);
   const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     getJob(db, id).then((job) => {
-      if (!job) return;
+      if (!job) {
+        setMissing(true);
+        setLoaded(true);
+        return;
+      }
       setClientName(job.clientName);
       setClientPhone(job.clientPhone);
       setClientEmail(job.clientEmail);
       setSiteAddress(job.siteAddress);
       setNotes(job.notes);
       setHstEnabled(job.hstEnabled);
+      setLoaded(true);
     });
   }, [db, id]);
+
+  if (!loaded) {
+    return (
+      <Screen>
+        <Subtitle>Loading job…</Subtitle>
+      </Screen>
+    );
+  }
+
+  if (missing) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
 
   async function save() {
     if (!id || !clientName.trim()) {
@@ -59,8 +87,13 @@ export default function EditJobScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          keyboardShouldPersistTaps="handled">
           <Card>
             <Field
               label="Customer name"
@@ -69,12 +102,15 @@ export default function EditJobScreen() {
                 setClientName(value);
                 setError('');
               }}
+              autoCapitalize="words"
+              placeholder="Maya Chen"
             />
             <Field
               label="Phone"
               value={clientPhone}
               onChangeText={setClientPhone}
               keyboardType="phone-pad"
+              placeholder="416-555-0148"
               error={clientPhone && !isValidPhone(clientPhone) ? 'Use 7 to 15 digits.' : undefined}
             />
             <Field
@@ -82,14 +118,21 @@ export default function EditJobScreen() {
               value={clientEmail}
               onChangeText={setClientEmail}
               autoCapitalize="none"
+              placeholder="maya@example.com"
               error={clientEmail && !isValidEmail(clientEmail) ? 'Enter a valid email.' : undefined}
             />
-            <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
+            <Field
+              label="Site address"
+              value={siteAddress}
+              onChangeText={setSiteAddress}
+              placeholder="18 Queen St E, Toronto"
+            />
             <Field
               label="Job notes"
               value={notes}
               onChangeText={setNotes}
               multiline
+              placeholder="Access notes, parking, or scope"
               style={{ minHeight: 96, textAlignVertical: 'top' }}
             />
           </Card>
@@ -99,9 +142,11 @@ export default function EditJobScreen() {
             value={hstEnabled}
             onValueChange={setHstEnabled}
           />
+        </ScrollView>
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
           <ErrorText>{error}</ErrorText>
           <PrimaryButton label="Save changes" icon="checkmark" onPress={save} />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );

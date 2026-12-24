@@ -7,7 +7,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, HeroCard, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, HeroCard, MissingState, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
   getChangeOrder,
@@ -20,7 +20,7 @@ import {
   updateChangeOrder,
 } from '@/db/repository';
 import { ChangeOrderLockedError } from '@/domain/changeOrder';
-import { formatCad, parseMoneyInput } from '@/domain/money';
+import { applyHst, formatCad, parseMoneyInput } from '@/domain/money';
 import type { AppSettings, ChangeOrder, ChangeOrderPhoto, Job, Quote, QuoteLineItem } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
 import { changeOrderExportActions } from '@/services/exportActions';
@@ -43,6 +43,7 @@ export default function ChangeOrderDetailScreen() {
   const [description, setDescription] = useState('');
   const [delta, setDelta] = useState('');
   const [showExport, setShowExport] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!changeId || !id) return;
@@ -61,10 +62,11 @@ export default function ChangeOrderDetailScreen() {
         setDelta((next.priceDeltaCents / 100).toFixed(2));
         setPhotos(await listChangeOrderPhotos(db, next.id));
       }
+      setLoaded(true);
     })();
   }, [changeId, db, id, revision]);
 
-  if (!order || !id) {
+  if (!loaded) {
     return (
       <Screen>
         <Subtitle>Loading change order…</Subtitle>
@@ -72,7 +74,22 @@ export default function ChangeOrderDetailScreen() {
     );
   }
 
+  if (!order || !id) {
+    return (
+      <Screen>
+        <MissingState
+          title="Change order not found"
+          body="This change order is no longer on this device."
+          actionLabel="Back to job"
+          onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+        />
+      </Screen>
+    );
+  }
+
   const locked = order.locked || order.status === 'signed';
+  const hstEnabled = quote?.hstEnabled ?? job?.hstEnabled ?? true;
+  const changeTotals = applyHst(order.priceDeltaCents, hstEnabled);
 
   async function save() {
     if (!changeId) return false;
@@ -94,7 +111,11 @@ export default function ChangeOrderDetailScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <ScrollView
+        style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+        contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+        keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Pill
             label={locked ? 'Signed and locked' : 'Draft'}
@@ -116,8 +137,13 @@ export default function ChangeOrderDetailScreen() {
               <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
               <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{order.description}</Text>
               <Money style={{ color: theme.heroText, fontWeight: '800', fontSize: 22 }}>
-                {formatCad(order.priceDeltaCents)} before HST
+                {formatCad(changeTotals.totalCents)}
               </Money>
+              <Text style={{ color: theme.heroMuted }}>
+                {hstEnabled
+                  ? `${formatCad(order.priceDeltaCents)} before HST · includes 13% HST`
+                  : 'HST not applied'}
+              </Text>
               <Text style={{ color: theme.heroMuted }}>
                 Signed by {order.customerName} · {order.signedAtLocal}
               </Text>
@@ -128,6 +154,16 @@ export default function ChangeOrderDetailScreen() {
                 <Money style={{ color: theme.text, fontWeight: '800' }}>{formatCad(order.priceDeltaCents)}</Money>
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>{hstEnabled ? '13% HST' : 'HST'}</Text>
+                <Money style={{ color: theme.text, fontWeight: '800' }}>
+                  {hstEnabled ? formatCad(changeTotals.hstCents) : 'Not applied'}
+                </Money>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: theme.text, fontWeight: '800' }}>Change total</Text>
+                <Money style={{ color: theme.ink, fontWeight: '800' }}>{formatCad(changeTotals.totalCents)}</Money>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer</Text>
                 <Text style={{ color: theme.text, fontWeight: '800' }}>{order.customerName}</Text>
               </View>
@@ -135,9 +171,8 @@ export default function ChangeOrderDetailScreen() {
                 <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
                 <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{order.signedAtLocal}</Text>
               </View>
-              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>UTC {order.signedAtUtc}</Text>
               {order.signatureSvg ? (
-                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
+                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
                   <SvgXml xml={order.signatureSvg} width="100%" height={180} />
                 </View>
               ) : null}
@@ -157,13 +192,19 @@ export default function ChangeOrderDetailScreen() {
         ) : (
           <>
             <Card>
-              <Field label="What changed" value={title} onChangeText={setTitle} />
+              <Field
+                label="What changed"
+                value={title}
+                onChangeText={setTitle}
+                placeholder="Extra pot lights in the kitchen"
+              />
               <Field
                 label="Details for the customer"
                 value={description}
                 onChangeText={setDescription}
                 multiline
-                style={{ minHeight: 96 }}
+                placeholder="What the customer should see on the proof"
+                style={{ minHeight: 96, textAlignVertical: 'top' }}
               />
               <Field
                 label="Price difference before HST (C$)"
@@ -171,18 +212,9 @@ export default function ChangeOrderDetailScreen() {
                 value={delta}
                 onChangeText={setDelta}
                 keyboardType="numbers-and-punctuation"
+                placeholder="165 or -150"
               />
             </Card>
-            <PrimaryButton
-              label="Save and get signature"
-              icon="create-outline"
-              onPress={async () => {
-                if (await save()) {
-                  router.push(`/jobs/${id}/sign/${order.id}`);
-                }
-              }}
-            />
-            <SecondaryButton label="Save draft" icon="save-outline" onPress={save} />
           </>
         )}
         <PhotoStrip
@@ -197,8 +229,27 @@ export default function ChangeOrderDetailScreen() {
             }
           }}
         />
-        <SecondaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
       </ScrollView>
+      {locked ? (
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
+          <PrimaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
+        </View>
+      ) : (
+        <View style={{ gap: 8, paddingTop: 8, paddingBottom: 16, flexShrink: 0 }}>
+          <PrimaryButton
+            label="Save and get signature"
+            icon="create-outline"
+            onPress={async () => {
+              if (await save()) {
+                router.push(`/jobs/${id}/sign/${order.id}`);
+              }
+            }}
+          />
+          <SecondaryButton label="Save draft" icon="save-outline" onPress={save} />
+          <SecondaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
+        </View>
+      )}
+      </View>
       {job && settings ? (
         <ExportSheet
           visible={showExport}

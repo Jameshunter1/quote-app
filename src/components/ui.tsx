@@ -22,7 +22,7 @@ export function Screen({
   children,
   style,
   padded = true,
-  edges = ['left', 'right'],
+  edges = ['left', 'right', 'bottom'],
 }: {
   children: ReactNode;
   style?: ViewStyle;
@@ -176,14 +176,14 @@ export function Field({
           styles.input,
           {
             color: theme.text,
-            borderColor: error ? theme.danger : focused ? theme.accent : theme.border,
+            borderColor: error ? theme.accentDeep : focused ? theme.accent : theme.border,
             backgroundColor: error ? theme.dangerWash : focused ? theme.backgroundSelected : theme.backgroundElement,
             outlineWidth: 0,
           },
           props.style,
         ]}
       />
-      {error ? <Text style={[styles.hint, { color: theme.danger, fontWeight: '700' }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.hint, { color: theme.accentDeep, fontWeight: '800' }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -208,9 +208,9 @@ export function PrimaryButton({
       style={({ pressed }) => [styles.buttonShell, { opacity: disabled ? 1 : pressed ? 0.92 : 1 }]}>
       {({ pressed }) =>
         disabled ? (
-          <View style={[styles.button, styles.secondary, { backgroundColor: theme.accentSoft, borderColor: theme.borderStrong }]}>
-            {icon ? <Icon name={icon} color={theme.accentDeep} /> : null}
-            <Text style={[styles.buttonLabel, { color: theme.accentDeep }]}>{label}</Text>
+          <View style={[styles.button, styles.secondary, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>
+            {icon ? <Icon name={icon} color={theme.disabled} /> : null}
+            <Text numberOfLines={1} style={[styles.buttonLabel, { color: theme.disabled }]}>{label}</Text>
           </View>
         ) : (
           <LinearGradient
@@ -219,7 +219,7 @@ export function PrimaryButton({
             end={{ x: 1, y: 1 }}
             style={styles.button}>
             {icon ? <Icon name={icon} color={theme.accentText} /> : null}
-            <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+            <Text numberOfLines={1} style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
           </LinearGradient>
         )
       }
@@ -254,7 +254,7 @@ export function SecondaryButton({
         },
       ]}>
       {icon ? <Icon name={icon} color={disabled ? theme.disabled : theme.accent} /> : null}
-      <Text style={[styles.buttonLabel, { color: disabled ? theme.disabled : theme.accent }]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.buttonLabel, { color: disabled ? theme.disabled : theme.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -360,12 +360,31 @@ export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) {
     return null;
   }
-  return <Text style={[styles.error, { color: theme.danger }]}>{children}</Text>;
+  return <Text style={[styles.error, { color: theme.accentDeep }]}>{children}</Text>;
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return <Text style={[styles.section, { color: theme.textSecondary }]}>{children}</Text>;
+}
+
+export function MissingState({
+  title,
+  body,
+  actionLabel,
+  onPress,
+}: {
+  title: string;
+  body: string;
+  actionLabel: string;
+  onPress: () => void;
+}) {
+  return (
+    <>
+      <EmptyState icon="alert-circle-outline" title={title} body={body} />
+      <PrimaryButton label={actionLabel} icon="arrow-back" onPress={onPress} />
+    </>
+  );
 }
 
 export function EmptyState({
@@ -444,17 +463,22 @@ export function StatusBanner({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   canvas: {
     flex: 1,
+    overflow: 'hidden',
   },
   screen: {
     flex: 1,
-    paddingTop: Spacing.lg,
+    minHeight: 0,
+    paddingTop: Spacing.md,
   },
   content: {
     flex: 1,
+    minHeight: 0,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     gap: Spacing.lg,
+    overflow: 'hidden',
+    flexDirection: 'column',
   },
   padded: {
     paddingHorizontal: Spacing.xl,
@@ -467,8 +491,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
-    minHeight: 36,
-    height: 36,
+    minHeight: 40,
+    height: 40,
     alignSelf: 'center',
     justifyContent: 'center',
     flexShrink: 0,

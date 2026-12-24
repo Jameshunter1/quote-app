@@ -7,7 +7,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { Icon } from '@/components/Icon';
 import { SyncBadge } from '@/components/SyncBadge';
 import { EmptyState, Money, Pill, Screen, Surface, Tappable, Title } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import {
   listSignedProofRecords,
   listSignedQuoteProofRecords,
@@ -15,7 +15,7 @@ import {
   type SignedQuoteProofRecord,
 } from '@/db/repository';
 import { formatRelativeTime } from '@/domain/jobActivity';
-import { formatCad } from '@/domain/money';
+import { applyHst, formatCad } from '@/domain/money';
 import { quoteTotals } from '@/domain/quoteMath';
 import { listQuoteLines } from '@/db/repository';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,7 +59,7 @@ export default function ProofScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
+      <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
         <View style={styles.header}>
           <View style={{ flex: 1, gap: 4 }}>
             <Title>Proof</Title>
@@ -72,8 +72,8 @@ export default function ProofScreen() {
         <FlatList
           data={records}
           keyExtractor={(item) => `${item.kind}-${item.record.id}`}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: BottomTabInset }}
           ListEmptyComponent={
             <EmptyState
               icon="shield-checkmark-outline"
@@ -88,7 +88,9 @@ export default function ProofScreen() {
                 : `/jobs/${item.record.jobId}/change/${item.record.id}`;
             const title = item.kind === 'quote' ? item.record.clientName : item.record.title;
             const amount =
-              item.kind === 'quote' ? formatCad(item.totalCents) : `${formatCad(item.record.priceDeltaCents)} before HST`;
+              item.kind === 'quote'
+                ? formatCad(item.totalCents)
+                : formatCad(applyHst(item.record.priceDeltaCents, item.record.hstEnabled).totalCents);
             return (
               <Tappable onPress={() => router.push(href)} style={{ width: '100%' }}>
                 <Surface style={styles.card}>
@@ -97,7 +99,9 @@ export default function ProofScreen() {
                       <Icon name="lock-closed" size={16} color={theme.signed} />
                     </View>
                     <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
+                      <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
+                        {title}
+                      </Text>
                       <Text style={{ color: theme.textSecondary }}>
                         {item.kind === 'quote'
                           ? item.record.siteAddress || 'Signed quote'

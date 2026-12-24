@@ -19,7 +19,7 @@ export function strokesToSvg(strokes: Point[][], width: number, height: number):
   const paths = strokes
     .map((stroke) => strokeToPath(stroke))
     .filter(Boolean)
-    .map((d) => `<path d="${d}" fill="none" stroke="#111111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`)
+    .map((d) => `<path d="${d}" fill="none" stroke="#0B1F3A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`)
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${paths}</svg>`;
 }
@@ -48,7 +48,7 @@ export function SignaturePad({
     <View style={styles.wrap}>
       <Text style={[styles.caption, { color: theme.text }]}>Customer signs here</Text>
       <View
-        style={[styles.pad, { borderColor: theme.accent, backgroundColor: '#FFFFFF' }]}
+        style={[styles.pad, { borderColor: theme.accent, backgroundColor: theme.cardFrom }]}
         onLayout={(event) => {
           sizeRef.current = {
             width: event.nativeEvent.layout.width,
@@ -86,12 +86,12 @@ export function SignaturePad({
           <Text style={[styles.placeholder, { color: theme.textSecondary }]}>Sign above the line with a finger</Text>
         ) : null}
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-          <Line x1="24" y1="78%" x2="92%" y2="78%" stroke="#CBD5E1" strokeWidth="1.5" />
+          <Line x1="24" y1="78%" x2="92%" y2="78%" stroke="#C5D7EC" strokeWidth="1.5" />
           {strokes.map((stroke, index) => (
             <Path
               key={index}
               d={strokeToPath(stroke)}
-              stroke="#0F172A"
+              stroke="#0B1F3A"
               strokeWidth={3}
               fill="none"
               strokeLinecap="round"
