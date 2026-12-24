@@ -1,16 +1,16 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import { getJob, getQuoteForJob, listPriceItems, saveQuote } from '@/db/repository';
 import { isQuoteLocked } from '@/domain/quoteSign';
 import { notice } from '@/services/notice';
 import { formatCad } from '@/domain/money';
-import type { QuoteDraft } from '@/domain/types';
+import type { Job, QuoteDraft } from '@/domain/types';
 import { quoteDraftService } from '@/services/aiDraft';
 import { readSyncEnvironment } from '@/services/syncEngine';
 import { useAppState } from '@/store/AppState';
@@ -28,7 +28,24 @@ export default function AiDraftScreen() {
   const [voiceUri, setVoiceUri] = useState<string | null>(null);
   const [draft, setDraft] = useState<QuoteDraft | null>(null);
   const [error, setError] = useState('');
+  const [job, setJob] = useState<Job | null>(null);
+  const [quoteLocked, setQuoteLocked] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const canGenerate = Boolean(notes.trim() || photos.length > 0 || voiceUri);
+
+  useEffect(() => {
+    if (!id) return;
+    (async () => {
+      const nextJob = await getJob(db, id);
+      const quote = await getQuoteForJob(db, id);
+      setJob(nextJob);
+      setQuoteLocked(isQuoteLocked(quote));
+      if (nextJob?.notes) {
+        setNotes(nextJob.notes);
+      }
+      setLoaded(true);
+    })();
+  }, [db, id]);
 
   async function toggleRecord() {
     if (recorderState.isRecording) {
@@ -71,28 +88,82 @@ export default function AiDraftScreen() {
       notice('Quote locked', 'This quote is signed and cannot be replaced.');
       return;
     }
-    const job = await getJob(db, id);
-    await saveQuote(
-      db,
-      id,
-      job?.hstEnabled ?? true,
-      draft.notes,
-      draft.lines.map((line, index) => ({
-        priceItemId: null,
-        name: line.name,
-        unit: line.unit,
-        quantity: line.quantity,
-        unitPriceCents: line.unitPriceCents,
-        sortOrder: index,
-      })),
-    );
+    if (!job) {
+      notice('Job not found', 'This job is no longer on this device.');
+      return;
+    }
+    try {
+      await saveQuote(
+        db,
+        id,
+        job.hstEnabled,
+        draft.notes,
+        draft.lines.map((line, index) => ({
+          priceItemId: null,
+          name: line.name,
+          unit: line.unit,
+          quantity: line.quantity,
+          unitPriceCents: line.unitPriceCents,
+          sortOrder: index,
+        })),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save this draft.');
+      return;
+    }
     refresh();
     router.replace(`/jobs/${id}/quote`);
   }
 
+  if (!id || (!loaded && !job)) {
+    if (!id) {
+      return (
+        <Screen>
+          <MissingState
+            title="Job not found"
+            body="This job is no longer on this device."
+            actionLabel="Back to jobs"
+            onPress={() => router.replace('/')}
+          />
+        </Screen>
+      );
+    }
+    return (
+      <Screen>
+        <LoadingState label="Loading job…" />
+      </Screen>
+    );
+  }
+
+  if (!job) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
+  if (quoteLocked) {
+    return (
+      <Screen>
+        <MissingState
+          title="Quote already signed"
+          body="This quote is locked, so a new draft cannot replace it."
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${job.id}`)}
+        />
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
-      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
@@ -109,7 +180,7 @@ export default function AiDraftScreen() {
               icon={recorderState.isRecording ? 'stop-circle-outline' : 'mic-outline'}
               onPress={toggleRecord}
             />
-            {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
+            {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this device.</Text> : null}
             <Field
               label="Typed notes"
               hint="Useful if the site is too loud for a voice note."
@@ -151,7 +222,7 @@ export default function AiDraftScreen() {
             />
           )}
         </View>
-      </View>
+      </FormKeyboard>
     </Screen>
   );
 }

@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   StyleSheet,
   Text,
@@ -12,11 +14,38 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { MaxContentWidth, Radius, Spacing, TouchTarget, tabularNums } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+export function FormKeyboard({
+  children,
+  withHeader = false,
+}: {
+  children: ReactNode;
+  withHeader?: boolean;
+}) {
+  return withHeader ? <HeaderFormKeyboard>{children}</HeaderFormKeyboard> : <KeyboardPad offset={0}>{children}</KeyboardPad>;
+}
+
+function HeaderFormKeyboard({ children }: { children: ReactNode }) {
+  const headerHeight = useHeaderHeight();
+  return <KeyboardPad offset={headerHeight}>{children}</KeyboardPad>;
+}
+
+function KeyboardPad({ children, offset }: { children: ReactNode; offset: number }) {
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
+      behavior="padding"
+      keyboardVerticalOffset={offset}>
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
 
 export function Screen({
   children,
@@ -69,12 +98,13 @@ export function Chip({
   return (
     <Tappable
       accessibilityRole="button"
+      accessibilityState={{ selected: Boolean(active) }}
       onPress={onPress}
       style={[
         styles.chip,
         {
           backgroundColor: active ? theme.accent : theme.backgroundElement,
-          borderColor: active ? theme.accent : theme.accentSoft,
+          borderColor: active ? theme.accent : theme.borderStrong,
         },
       ]}>
       <Text style={[styles.chipLabel, { color: active ? theme.accentText : theme.text }]}>
@@ -100,7 +130,7 @@ export function SearchField({
       style={[
         styles.search,
         {
-          borderColor: focused ? theme.accent : theme.border,
+          borderColor: focused ? theme.accent : theme.borderStrong,
           backgroundColor: focused ? theme.backgroundSelected : theme.backgroundElement,
         },
       ]}>
@@ -109,6 +139,7 @@ export function SearchField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        accessibilityLabel={placeholder}
         placeholderTextColor={theme.placeholder}
         autoCapitalize="none"
         onFocus={() => setFocused(true)}
@@ -163,6 +194,7 @@ export function Field({
       {hint ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
       <TextInput
         {...props}
+        accessibilityLabel={props.accessibilityLabel ?? label}
         placeholderTextColor={theme.placeholder}
         onFocus={(event) => {
           setFocused(true);
@@ -176,7 +208,7 @@ export function Field({
           styles.input,
           {
             color: theme.text,
-            borderColor: error ? theme.accentDeep : focused ? theme.accent : theme.border,
+            borderColor: error ? theme.accentDeep : focused ? theme.accent : theme.borderStrong,
             backgroundColor: error ? theme.dangerWash : focused ? theme.backgroundSelected : theme.backgroundElement,
             outlineWidth: 0,
           },
@@ -203,6 +235,7 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [styles.buttonShell, { opacity: disabled ? 1 : pressed ? 0.92 : 1 }]}>
@@ -242,6 +275,7 @@ export function SecondaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
@@ -360,12 +394,22 @@ export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) {
     return null;
   }
-  return <Text style={[styles.error, { color: theme.accentDeep }]}>{children}</Text>;
+  return <Text style={[styles.error, { color: theme.text }]}>{children}</Text>;
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return <Text style={[styles.section, { color: theme.textSecondary }]}>{children}</Text>;
+}
+
+export function LoadingState({ label }: { label: string }) {
+  const theme = useTheme();
+  return (
+    <Card style={styles.loading}>
+      <ActivityIndicator color={theme.accent} />
+      <Text style={[styles.loadingLabel, { color: theme.text }]}>{label}</Text>
+    </Card>
+  );
 }
 
 export function MissingState({
@@ -412,11 +456,13 @@ export function ToggleRow({
   label,
   hint,
   value,
+  compact,
   onValueChange,
 }: {
   label: string;
   hint?: string;
   value: boolean;
+  compact?: boolean;
   onValueChange: (value: boolean) => void;
 }) {
   const theme = useTheme();
@@ -424,21 +470,25 @@ export function ToggleRow({
     <View
       style={[
         styles.toggle,
+        compact ? styles.toggleCompact : null,
         {
-          borderColor: value ? theme.accent : theme.border,
+          borderColor: value ? theme.accent : theme.borderStrong,
           backgroundColor: theme.backgroundElement,
         },
       ]}>
       <View style={{ flex: 1, gap: Spacing.xs }}>
         <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-        {hint ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
+        {hint && !compact ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
       </View>
       <Pressable
         accessibilityRole="switch"
+        accessibilityLabel={label}
         accessibilityState={{ checked: value }}
         onPress={() => onValueChange(!value)}
-        style={[styles.switchTrack, { backgroundColor: value ? theme.accent : theme.border }]}>
-        <View style={[styles.switchThumb, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+        style={styles.switchHit}>
+        <View style={[styles.switchTrack, { backgroundColor: value ? theme.accent : theme.borderStrong }]}>
+          <View style={[styles.switchThumb, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+        </View>
       </Pressable>
     </View>
   );
@@ -652,6 +702,15 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
   },
+  loading: {
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xl,
+  },
+  loadingLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
   toggle: {
     minHeight: TouchTarget,
     borderWidth: 1,
@@ -661,6 +720,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
+  },
+  toggleCompact: {
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+  },
+  switchHit: {
+    minWidth: 48,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   switchTrack: {
     width: 48,

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
 import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
 import { useAppState } from '@/store/AppState';
@@ -33,23 +33,25 @@ export default function NewJobScreen() {
       setError(nextError);
       return;
     }
-    const job = await createJob(db, {
-      clientName: clientName.trim(),
-      clientPhone: clientPhone.trim(),
-      clientEmail: clientEmail.trim(),
-      siteAddress: siteAddress.trim(),
-      notes: notes.trim(),
-      hstEnabled,
-    });
-    refresh();
-    router.replace(`/jobs/${job.id}`);
+    try {
+      const job = await createJob(db, {
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim(),
+        clientEmail: clientEmail.trim(),
+        siteAddress: siteAddress.trim(),
+        notes: notes.trim(),
+        hstEnabled,
+      });
+      refresh();
+      router.replace(`/jobs/${job.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save this job.');
+    }
   }
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
@@ -105,7 +107,7 @@ export default function NewJobScreen() {
           <ErrorText>{error}</ErrorText>
           <PrimaryButton label="Save job and continue" icon="arrow-forward" onPress={save} />
         </View>
-      </KeyboardAvoidingView>
+      </FormKeyboard>
     </Screen>
   );
 }

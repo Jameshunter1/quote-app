@@ -12,6 +12,7 @@ import { SyncBadge } from '@/components/SyncBadge';
 import {
   Card,
   HeroCard,
+  LoadingState,
   MissingState,
   Money,
   Pill,
@@ -58,22 +59,40 @@ export default function JobDetailScreen() {
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const nextJob = await getJob(db, id);
-      setJob(nextJob);
-      setPhotos(await listJobPhotos(db, id));
-      const nextQuote = await getQuoteForJob(db, id);
-      setQuote(nextQuote);
-      setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
-      setOrders(await listChangeOrders(db, id));
-      setSettings(await getSettings(db));
-      setLoaded(true);
+      try {
+        const nextJob = await getJob(db, id);
+        setJob(nextJob);
+        setPhotos(await listJobPhotos(db, id));
+        const nextQuote = await getQuoteForJob(db, id);
+        setQuote(nextQuote);
+        setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
+        setOrders(await listChangeOrders(db, id));
+        setSettings(await getSettings(db));
+      } catch {
+        setJob(null);
+      } finally {
+        setLoaded(true);
+      }
     })();
   }, [db, id, revision]);
+
+  if (!id) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
 
   if (!loaded) {
     return (
       <Screen>
-        <Subtitle>Loading job…</Subtitle>
+        <LoadingState label="Loading job…" />
       </Screen>
     );
   }
@@ -110,6 +129,14 @@ export default function JobDetailScreen() {
     notice(`${label} copied`);
   }
 
+  async function openContact(url: string, fallback: string) {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      notice(fallback);
+    }
+  }
+
   const nextAction = !quote
     ? { label: 'Build the quote', icon: 'document-text-outline' as const, onPress: () => router.push(`/jobs/${job.id}/quote`) }
     : !quoteLocked
@@ -126,17 +153,24 @@ export default function JobDetailScreen() {
           }
         : { label: 'Save & Export', icon: 'share-outline' as const, onPress: openExport };
 
+  const proofHref = !quote
+    ? `/jobs/${job.id}/quote`
+    : !quoteLocked
+      ? `/jobs/${job.id}/sign-quote`
+      : unsigned
+        ? `/jobs/${job.id}/change/${unsigned.id}`
+        : `/jobs/${job.id}/quote`;
   const steps = [
-    { label: 'Details', done: true },
-    { label: 'Quote', done: quoteDone },
-    { label: 'Proof', done: proofDone },
+    { label: 'Details', done: true, href: `/jobs/${job.id}/edit` },
+    { label: 'Quote', done: quoteDone, href: `/jobs/${job.id}/quote` },
+    { label: 'Proof', done: proofDone, href: proofHref },
   ];
 
   return (
     <Screen style={{ paddingTop: 4 }}>
       <ScrollView
         style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-        contentContainerStyle={{ gap: Spacing.sm, paddingBottom: 24 }}>
+        contentContainerStyle={{ gap: Spacing.sm, paddingBottom: 72 }}>
         <View style={styles.header}>
           <View style={{ flex: 1, gap: Spacing.xs }}>
             <Text style={{ color: theme.text, fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 }}>
@@ -152,8 +186,11 @@ export default function JobDetailScreen() {
         </View>
         <View style={styles.steps}>
           {steps.map((step, index) => (
-            <View
+            <Tappable
               key={step.label}
+              accessibilityRole="button"
+              accessibilityLabel={step.label}
+              onPress={() => router.push(step.href)}
               style={[
                 styles.step,
                 {
@@ -167,14 +204,14 @@ export default function JobDetailScreen() {
                 <Text style={[styles.stepIndex, { color: theme.textSecondary }]}>{index + 1}</Text>
               )}
               <Text style={[styles.stepLabel, { color: theme.text }]}>{step.label}</Text>
-            </View>
+            </Tappable>
           ))}
         </View>
         <View style={styles.metaRow}>
           {job.clientPhone ? (
             <Tappable
-              onPress={() => Linking.openURL(`tel:${job.clientPhone}`)}
-              style={[styles.contact, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+              onPress={() => openContact(`tel:${job.clientPhone}`, 'Could not start a call from this device.')}
+              style={[styles.contact, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
               <Icon name="call-outline" size={16} color={theme.accent} />
               <Text style={{ color: theme.text, fontWeight: '700' }}>{job.clientPhone}</Text>
             </Tappable>
@@ -182,21 +219,21 @@ export default function JobDetailScreen() {
           {job.clientPhone ? (
             <Tappable
               onPress={() => copyValue('Phone', job.clientPhone)}
-              style={[styles.iconAction, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+              style={[styles.iconAction, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
               <Icon name="copy-outline" size={16} color={theme.text} />
             </Tappable>
           ) : null}
           {job.clientEmail ? (
             <>
               <Tappable
-                onPress={() => copyValue('Email', job.clientEmail)}
-                style={[styles.contact, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+                onPress={() => openContact(`mailto:${job.clientEmail}`, 'Could not open email from this device.')}
+                style={[styles.contact, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
                 <Icon name="mail-outline" size={16} color={theme.accent} />
                 <Text style={{ color: theme.text, fontWeight: '700' }}>{job.clientEmail}</Text>
               </Tappable>
               <Tappable
                 onPress={() => copyValue('Email', job.clientEmail)}
-                style={[styles.iconAction, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+                style={[styles.iconAction, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
                 <Icon name="copy-outline" size={16} color={theme.text} />
               </Tappable>
             </>
@@ -211,16 +248,16 @@ export default function JobDetailScreen() {
           <View style={[styles.signedBanner, { backgroundColor: theme.signedWash, borderColor: theme.signed }]}>
             <Icon name="lock-closed" size={16} color={theme.signed} />
             <Text style={{ color: theme.signed, fontWeight: '800', flex: 1 }}>
-              Quote signed by {quote?.customerName} · proof locked
+              Quote signed · proof locked
             </Text>
           </View>
         ) : null}
-        <HeroCard tone="hub" style={{ padding: Spacing.lg }}>
+        <HeroCard tone="hub" style={{ padding: Spacing.md }}>
           <Text style={[styles.totalLabel, { color: theme.heroMuted }]}>
             {quote ? 'Live running total' : 'Quote not started'}
           </Text>
           <Text style={[styles.total, tabularNums, { color: theme.heroText }]}>
-            {quote ? formatCad(totals.runningTotalCents) : 'Build the quote'}
+            {quote ? formatCad(totals.runningTotalCents) : 'No total yet'}
           </Text>
           {quote ? (
             <>
@@ -296,11 +333,12 @@ export default function JobDetailScreen() {
               </View>
             ) : null}
             {quoteLocked ? (
-              <Text style={{ color: theme.signed, fontWeight: '800' }}>
-                Signed by {quote?.customerName} · {quote?.signedAtLocal}
-              </Text>
+              <>
+                <Text style={{ color: theme.signed, fontWeight: '800' }}>Signed by {quote?.customerName}</Text>
+                <Text style={{ color: theme.signed, fontWeight: '700' }}>{quote?.signedAtLocal}</Text>
+              </>
             ) : quote ? (
-              <Text style={{ color: theme.warning, fontWeight: '800' }}>Hand the phone over to lock this quote.</Text>
+              <Text style={{ color: theme.warning, fontWeight: '800' }}>Hand this device over to lock this quote.</Text>
             ) : null}
           </Card>
         </Tappable>

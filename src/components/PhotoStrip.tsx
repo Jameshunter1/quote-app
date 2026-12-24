@@ -33,16 +33,6 @@ export function PhotoStrip({
 
   return (
     <View style={styles.wrap}>
-      {locked ? null : (
-        <View style={styles.actions}>
-          <View style={{ flex: 1 }}>
-            <SecondaryButton label="Take photo" icon="camera-outline" onPress={() => add(true)} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <SecondaryButton label="Photos" icon="images-outline" onPress={() => add(false)} />
-          </View>
-        </View>
-      )}
       {uris.length === 0 && locked ? (
         <View style={[styles.empty, { borderColor: theme.border, backgroundColor: theme.cardFrom }]}>
           <Icon name="images-outline" size={22} color={theme.textSecondary} />
@@ -50,7 +40,18 @@ export function PhotoStrip({
             No photos on this record.
           </Text>
         </View>
-      ) : uris.length === 0 ? null : (
+      ) : uris.length === 0 ? (
+        <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>
+          No photos yet. Add site photos so the work is easy to prove later.
+        </Text>
+      ) : null}
+      {locked ? null : (
+        <View style={styles.actions}>
+          <SecondaryButton label="Take photo" icon="camera-outline" onPress={() => add(true)} />
+          <SecondaryButton label="Choose photo" icon="images-outline" onPress={() => add(false)} />
+        </View>
+      )}
+      {uris.length === 0 ? null : (
         <ScrollView horizontal contentContainerStyle={styles.row}>
           {uris.map((uri) => (
             <Image
@@ -62,7 +63,7 @@ export function PhotoStrip({
           ))}
         </ScrollView>
       )}
-      {error ? <Text style={[styles.error, { color: theme.accentDeep }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: theme.text }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -81,6 +82,6 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { gap: 8 },
   error: { fontWeight: '700' },
 });

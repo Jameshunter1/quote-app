@@ -1,20 +1,22 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, Title, ToggleRow } from '@/components/ui';
-import { BottomTabInset } from '@/constants/theme';
+import { Card, Field, FormKeyboard, HeroCard, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, ToggleRow } from '@/components/ui';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { getSettings, saveSettings } from '@/db/repository';
 import type { AppSettings } from '@/domain/types';
 import { isSupabaseConfigured } from '@/services/config';
 import { notice } from '@/services/notice';
 import { getSupabaseClient } from '@/services/supabase';
+import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
+  const theme = useTheme();
   const { refresh, syncNow, localMode } = useAppState();
   const [settings, setSettings] = useState<AppSettings>({
     companyName: '',
@@ -31,7 +33,12 @@ export default function SettingsScreen() {
   }, [db]);
 
   async function save() {
-    await saveSettings(db, settings);
+    try {
+      await saveSettings(db, settings);
+    } catch (err) {
+      notice('Could not save settings', err instanceof Error ? err.message : 'Try again.');
+      return;
+    }
     refresh();
     notice('Saved', 'Company details will appear on PDF records.');
   }
@@ -39,8 +46,13 @@ export default function SettingsScreen() {
   async function setDefaultHst(defaultHstEnabled: boolean) {
     const next = { ...settings, defaultHstEnabled };
     setSettings(next);
-    await saveSettings(db, next);
-    refresh();
+    try {
+      await saveSettings(db, next);
+      refresh();
+    } catch (err) {
+      setSettings(settings);
+      notice('Could not save settings', err instanceof Error ? err.message : 'Try again.');
+    }
   }
 
   async function signIn() {
@@ -69,19 +81,24 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
+        <FormKeyboard>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 12, paddingBottom: BottomTabInset }}
           keyboardShouldPersistTaps="handled">
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <Title>Settings</Title>
-            <SyncBadge compact />
-          </View>
-          <Subtitle>
-            {configured
-              ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed proof records.'
-              : 'Local mode. Jobs, quotes, and signatures still work with no account.'}
-          </Subtitle>
+          <HeroCard style={{ padding: Spacing.lg, gap: Spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <Text style={{ color: theme.heroText, fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 }}>
+                Settings
+              </Text>
+              <SyncBadge compact />
+            </View>
+            <Text style={{ color: theme.heroMuted, fontSize: 15, lineHeight: 22 }}>
+              {configured
+                ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed proof records.'
+                : 'Local mode. Jobs, quotes, and signatures still work with no account.'}
+            </Text>
+          </HeroCard>
           <SectionLabel>COMPANY PROFILE</SectionLabel>
           <Card style={{ padding: 12 }}>
             <Field
@@ -147,6 +164,7 @@ export default function SettingsScreen() {
             )}
           </Card>
         </ScrollView>
+        </FormKeyboard>
       </Screen>
       <BottomNav />
     </View>

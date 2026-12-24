@@ -12,7 +12,9 @@ import {
   Card,
   EmptyState,
   Field,
+  FormKeyboard,
   HeroCard,
+  LoadingState,
   MissingState,
   Money,
   Pill,
@@ -38,7 +40,7 @@ import {
   saveQuote,
 } from '@/db/repository';
 import { formatCad, formatMoneyInput, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
-import { notice } from '@/services/notice';
+import { confirmAction, notice } from '@/services/notice';
 import { quoteTotals } from '@/domain/quoteMath';
 import { isQuoteLocked, QuoteLockedError } from '@/domain/quoteSign';
 import type { AppSettings, ChangeOrder, Job, JobPhoto, PriceItem, Quote } from '@/domain/types';
@@ -223,10 +225,23 @@ export default function QuoteScreen() {
         }
       : null;
 
+  if (!id) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
   if (!loaded) {
     return (
       <Screen>
-        <Subtitle>Loading quote…</Subtitle>
+        <LoadingState label="Loading quote…" />
       </Screen>
     );
   }
@@ -257,7 +272,7 @@ export default function QuoteScreen() {
         <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
           <ScrollView
             style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-            contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}>
+            contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}>
             <Pill label="Signed and locked" icon="lock-closed" tone="success" />
             <Subtitle>This proof record cannot be edited. Save or share the PDF if the customer wants a copy.</Subtitle>
             <HeroCard tone="proof">
@@ -269,10 +284,17 @@ export default function QuoteScreen() {
               <Money style={{ color: theme.heroText, fontWeight: '800', fontSize: 28 }}>
                 {formatCad(lockedTotals.totalCents)}
               </Money>
-              <Text style={{ color: theme.heroMuted }}>
-                Signed by {quote.customerName} · {quote.signedAtLocal}
-              </Text>
+              <Text style={{ color: theme.heroMuted }}>Signed by {quote.customerName}</Text>
+              <Text style={{ color: theme.heroMuted }}>{quote.signedAtLocal}</Text>
             </HeroCard>
+            {quote.signatureSvg ? (
+              <Card>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer signature</Text>
+                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
+                  <SvgXml xml={quote.signatureSvg} width="100%" height={112} />
+                </View>
+              </Card>
+            ) : null}
             {lines.map((line) => (
               <Surface key={line.key} style={styles.lineCard}>
                 <View style={styles.lineHeader}>
@@ -310,11 +332,6 @@ export default function QuoteScreen() {
                 <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
                 <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{quote.signedAtLocal}</Text>
               </View>
-              {quote.signatureSvg ? (
-                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
-                  <SvgXml xml={quote.signatureSvg} width="100%" height={180} />
-                </View>
-              ) : null}
               <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Proof hash</Text>
               <Text style={{ color: theme.text, fontSize: 12 }}>{quote.contentHash}</Text>
               <SecondaryButton
@@ -347,10 +364,10 @@ export default function QuoteScreen() {
 
   return (
     <Screen>
-      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 48 }}
           keyboardShouldPersistTaps="handled">
           {job ? <Title>{job.clientName}</Title> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
@@ -371,29 +388,42 @@ export default function QuoteScreen() {
           ) : null}
           {lines.map((line, index) => (
             <Surface key={line.key} style={styles.lineCard}>
+              <TextInput
+                value={line.name}
+                onChangeText={(value) => updateLine(index, { name: value })}
+                placeholder="Item name"
+                placeholderTextColor={theme.placeholder}
+                accessibilityLabel="Item name"
+                multiline
+                style={[styles.nameInput, { color: theme.text, borderColor: theme.borderStrong }]}
+              />
               <View style={styles.lineHeader}>
-                <TextInput
-                  value={line.name}
-                  onChangeText={(value) => updateLine(index, { name: value })}
-                  placeholder="Item name"
-                  placeholderTextColor={theme.placeholder}
-                  style={[styles.nameInput, { color: theme.text, borderColor: theme.border }]}
-                />
                 <Money style={[styles.lineTotal, { color: theme.ink }]}>
                   {formatCad(lineTotalCents(parsed[index]?.quantity ?? 0, parsed[index]?.unitPriceCents ?? 0))}
                 </Money>
+                <View style={{ flex: 1 }} />
                 <Tappable
                   accessibilityRole="button"
                   accessibilityLabel="Duplicate line"
                   onPress={() => duplicateLine(index)}
-                  style={[styles.iconButton, { borderColor: theme.border }]}>
+                  style={[styles.iconButton, { borderColor: theme.borderStrong }]}>
                   <Icon name="copy-outline" size={16} color={theme.text} />
                 </Tappable>
                 <Tappable
                   accessibilityRole="button"
                   accessibilityLabel="Remove line"
-                  onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
-                  style={[styles.iconButton, { borderColor: theme.border }]}>
+                  onPress={async () => {
+                    if (line.name.trim()) {
+                      const confirmed = await confirmAction(
+                        'Remove this line?',
+                        `${line.name.trim()} will be removed from the quote.`,
+                        'Remove',
+                      );
+                      if (!confirmed) return;
+                    }
+                    setLines((current) => current.filter((_, i) => i !== index));
+                  }}
+                  style={[styles.iconButton, { borderColor: theme.borderStrong }]}>
                   <Icon name="trash-outline" size={16} color={theme.accentDeep} />
                 </Tappable>
               </View>
@@ -405,24 +435,25 @@ export default function QuoteScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Decrease quantity"
                       onPress={() => bumpQuantity(index, -1)}
-                      style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                      style={[styles.stepper, { borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}>
                       <Icon name="remove" size={16} color={theme.text} />
                     </Tappable>
                     <TextInput
                       value={line.quantity}
                       keyboardType="decimal-pad"
                       onChangeText={(value) => updateLine(index, { quantity: value })}
+                      accessibilityLabel="Quantity"
                       style={[
                         styles.qtyInput,
                         tabularNums,
-                        { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceMuted },
+                        { color: theme.text, borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted },
                       ]}
                     />
                     <Tappable
                       accessibilityRole="button"
                       accessibilityLabel="Increase quantity"
                       onPress={() => bumpQuantity(index, 1)}
-                      style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                      style={[styles.stepper, { borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}>
                       <Icon name="add" size={16} color={theme.text} />
                     </Tappable>
                   </View>
@@ -432,18 +463,20 @@ export default function QuoteScreen() {
                   <TextInput
                     value={line.unit}
                     onChangeText={(value) => updateLine(index, { unit: value })}
-                    style={[styles.miniInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+                    accessibilityLabel="Unit"
+                    style={[styles.miniInput, { color: theme.text, borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}
                   />
                 </View>
                 <View style={styles.miniField}>
                   <Text style={[styles.controlLabel, { color: theme.textSecondary }]}>Unit price</Text>
-                  <View style={[styles.priceWrap, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                  <View style={[styles.priceWrap, { borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}>
                     <Text style={[styles.currency, { color: theme.textSecondary }]}>C$</Text>
                     <TextInput
                       value={line.unitPrice}
                       keyboardType="decimal-pad"
                       onChangeText={(value) => updateLine(index, { unitPrice: value })}
                       onBlur={() => updateLine(index, { unitPrice: formatMoneyInput(line.unitPrice) })}
+                      accessibilityLabel="Unit price"
                       style={[styles.priceInput, tabularNums, { color: theme.text }]}
                     />
                   </View>
@@ -451,23 +484,25 @@ export default function QuoteScreen() {
               </View>
             </Surface>
           ))}
-          <Field
-            label="Quote notes"
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            placeholder="Optional notes for the customer"
-            style={{ minHeight: 80, textAlignVertical: 'top' }}
-          />
-          <ToggleRow
-            label="Apply Ontario HST (13%)"
-            hint="HST is calculated on the quote subtotal."
-            value={hstEnabled}
-            onValueChange={setHstEnabled}
-          />
+          <Card>
+            <Field
+              label="Quote notes"
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              placeholder="Optional notes for the customer"
+              style={{ minHeight: 64, textAlignVertical: 'top' }}
+            />
+          </Card>
         </ScrollView>
         <View style={styles.dock}>
         <Surface style={styles.footer}>
+          <ToggleRow
+            compact
+            label="Apply Ontario HST (13%)"
+            value={hstEnabled}
+            onValueChange={setHstEnabled}
+          />
           <View style={styles.totalRow}>
             <View style={styles.breakdownCol}>
               <View style={styles.breakdown}>
@@ -542,7 +577,7 @@ export default function QuoteScreen() {
             actions={quoteExportActions(exportInput)}
           />
         ) : null}
-      </View>
+      </FormKeyboard>
     </Screen>
   );
 }
@@ -556,14 +591,13 @@ const styles = StyleSheet.create({
   },
   lineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, width: '100%' },
   nameInput: {
-    flex: 1,
-    minWidth: 0,
-    width: 0,
+    width: '100%',
     minHeight: 44,
     borderBottomWidth: 1,
     fontSize: 16,
     fontWeight: '700',
     paddingVertical: 6,
+    textAlignVertical: 'top',
   },
   lineTotal: { fontSize: 16, fontWeight: '800', flexShrink: 0 },
   iconButton: {
@@ -626,7 +660,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     gap: 8,
-    padding: Spacing.md,
+    padding: Spacing.sm,
     flexShrink: 0,
   },
   totalRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },

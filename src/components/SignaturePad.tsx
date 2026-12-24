@@ -48,6 +48,8 @@ export function SignaturePad({
     <View style={styles.wrap}>
       <Text style={[styles.caption, { color: theme.text }]}>Customer signs here</Text>
       <View
+        accessibilityLabel="Customer signature pad"
+        accessibilityHint="Draw the customer signature above the line"
         style={[styles.pad, { borderColor: theme.accent, backgroundColor: theme.cardFrom }]}
         onLayout={(event) => {
           sizeRef.current = {
@@ -83,10 +85,10 @@ export function SignaturePad({
           );
         }}>
         {strokes.length === 0 ? (
-          <Text style={[styles.placeholder, { color: theme.textSecondary }]}>Sign above the line with a finger</Text>
+          <Text style={[styles.placeholder, { color: theme.textSecondary }]}>Sign above the line</Text>
         ) : null}
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-          <Line x1="24" y1="78%" x2="92%" y2="78%" stroke="#C5D7EC" strokeWidth="1.5" />
+          <Line x1="24" y1="78%" x2="92%" y2="78%" stroke={theme.borderStrong} strokeWidth="1.5" />
           {strokes.map((stroke, index) => (
             <Path
               key={index}
@@ -123,10 +125,10 @@ export function SignaturePad({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
+  wrap: { gap: 8 },
   caption: { fontSize: 15, fontWeight: '800' },
   pad: {
-    height: 176,
+    height: 132,
     borderWidth: 1.5,
     borderRadius: 16,
     overflow: 'hidden',

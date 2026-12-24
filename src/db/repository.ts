@@ -129,7 +129,7 @@ export async function updateJob(
 ): Promise<Job> {
   const current = await getJob(db, id);
   if (!current) {
-    throw new Error('Job not found');
+    throw new Error('This job is no longer on this device.');
   }
   const next: Job = { ...current, ...patch, updatedAt: nowIso() };
   await db.runAsync(
@@ -276,6 +276,10 @@ async function writeQuote(
   lines: (Omit<QuoteLineItem, 'id' | 'quoteId'> & { id?: string })[],
 ): Promise<{ quote: Quote; lines: QuoteLineItem[] }> {
   const now = nowIso();
+  const job = await getJob(db, jobId);
+  if (!job) {
+    throw new Error('This job is no longer on this device.');
+  }
   const existing = await getQuoteForJob(db, jobId);
   assertQuoteMutable(existing);
   const quote: Quote = existing
@@ -403,6 +407,10 @@ export async function createChangeOrder(
   db: SQLiteDatabase,
   input: { jobId: string; title: string; description: string; priceDeltaCents: number },
 ): Promise<ChangeOrder> {
+  const job = await getJob(db, input.jobId);
+  if (!job) {
+    throw new Error('This job is no longer on this device.');
+  }
   const quote = await getQuoteForJob(db, input.jobId);
   if (!canCreateChangeOrder(quote)) {
     throw new Error('Sign the quote before logging a change.');
@@ -457,7 +465,7 @@ export async function updateChangeOrder(
 ): Promise<ChangeOrder> {
   const current = await getChangeOrder(db, id);
   if (!current) {
-    throw new Error('Change order not found');
+    throw new Error('This change order is no longer on this device.');
   }
   const next = applyChangeOrderPatch(current, patch, nowIso());
   await db.runAsync(
@@ -475,7 +483,7 @@ export async function addChangeOrderPhoto(
 ): Promise<ChangeOrderPhoto> {
   const order = await getChangeOrder(db, changeOrderId);
   if (!order) {
-    throw new Error('Change order not found');
+    throw new Error('This change order is no longer on this device.');
   }
   assertChangeOrderMutable(order);
   const photo: ChangeOrderPhoto = {
@@ -501,7 +509,7 @@ export async function signAndLockChangeOrder(
 ): Promise<ChangeOrder> {
   const current = await getChangeOrder(db, id);
   if (!current) {
-    throw new Error('Change order not found');
+    throw new Error('This change order is no longer on this device.');
   }
   const quote = await getQuoteForJob(db, current.jobId);
   if (!isQuoteLocked(quote)) {

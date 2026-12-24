@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Card, ErrorText, Field, MissingState, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, PrimaryButton, Screen, ToggleRow } from '@/components/ui';
 import { getJob, updateJob } from '@/db/repository';
 import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
 import { notice } from '@/services/notice';
@@ -41,15 +41,7 @@ export default function EditJobScreen() {
     });
   }, [db, id]);
 
-  if (!loaded) {
-    return (
-      <Screen>
-        <Subtitle>Loading job…</Subtitle>
-      </Screen>
-    );
-  }
-
-  if (missing) {
+  if (!id || missing) {
     return (
       <Screen>
         <MissingState
@@ -58,6 +50,14 @@ export default function EditJobScreen() {
           actionLabel="Back to jobs"
           onPress={() => router.replace('/')}
         />
+      </Screen>
+    );
+  }
+
+  if (!loaded) {
+    return (
+      <Screen>
+        <LoadingState label="Loading job…" />
       </Screen>
     );
   }
@@ -72,14 +72,19 @@ export default function EditJobScreen() {
       setError(nextError);
       return;
     }
-    await updateJob(db, id, {
-      clientName: clientName.trim(),
-      clientPhone: clientPhone.trim(),
-      clientEmail: clientEmail.trim(),
-      siteAddress: siteAddress.trim(),
-      notes: notes.trim(),
-      hstEnabled,
-    });
+    try {
+      await updateJob(db, id, {
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim(),
+        clientEmail: clientEmail.trim(),
+        siteAddress: siteAddress.trim(),
+        notes: notes.trim(),
+        hstEnabled,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save this job.');
+      return;
+    }
     refresh();
     notice('Job updated');
     router.back();
@@ -87,9 +92,7 @@ export default function EditJobScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
@@ -147,7 +150,7 @@ export default function EditJobScreen() {
           <ErrorText>{error}</ErrorText>
           <PrimaryButton label="Save changes" icon="checkmark" onPress={save} />
         </View>
-      </KeyboardAvoidingView>
+      </FormKeyboard>
     </Screen>
   );
 }

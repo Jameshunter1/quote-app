@@ -7,6 +7,7 @@ import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppCanvas } from '@/components/AppCanvas';
+import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { Icon } from '@/components/Icon';
 import { ToastHost } from '@/components/ToastHost';
 import { Colors } from '@/constants/theme';
@@ -69,6 +70,7 @@ function AppStack() {
       <Stack.Screen name="jobs/[id]/change/[changeId]" options={{ title: 'Change order' }} />
       <Stack.Screen name="jobs/[id]/sign/[changeId]" options={{ title: 'Customer signature' }} />
       <Stack.Screen name="jobs/[id]/sign-quote" options={{ title: 'Quote signature' }} />
+      <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
     </Stack>
     </ThemeProvider>
   );
@@ -83,7 +85,8 @@ export default function RootLayout() {
     const style = document.createElement('style');
     style.setAttribute('data-siteproof-focus', 'true');
     style.textContent = [
-      'input:focus, textarea:focus, input:focus-visible, textarea:focus-visible { outline: none !important; box-shadow: none !important; }',
+      'input:focus:not(:focus-visible), textarea:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }',
+      'input:focus-visible, textarea:focus-visible, [role="button"]:focus-visible, [role="switch"]:focus-visible, a:focus-visible { outline: 2px solid #1D4ED8 !important; outline-offset: 2px; }',
       '[role="switch"], [role="switch"] * { transition: none !important; animation: none !important; }',
       'html, body, #root, #root > div { background-color: transparent !important; }',
     ].join('\n');
@@ -104,11 +107,13 @@ export default function RootLayout() {
         <AppCanvas>
           <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
             <AppStateProvider>
-              <StatusBar style="dark" />
-              <View style={{ flex: 1 }}>
-                <AppStack />
-                <ToastHost />
-              </View>
+              <AppErrorBoundary>
+                <StatusBar style="dark" />
+                <View style={{ flex: 1 }}>
+                  <AppStack />
+                  <ToastHost />
+                </View>
+              </AppErrorBoundary>
             </AppStateProvider>
           </SQLiteProvider>
         </AppCanvas>

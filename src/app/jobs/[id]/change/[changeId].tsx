@@ -7,7 +7,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, HeroCard, MissingState, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, FormKeyboard, HeroCard, LoadingState, MissingState, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
   getChangeOrder,
@@ -66,15 +66,28 @@ export default function ChangeOrderDetailScreen() {
     })();
   }, [changeId, db, id, revision]);
 
-  if (!loaded) {
+  if (!id || !changeId) {
     return (
       <Screen>
-        <Subtitle>Loading change order…</Subtitle>
+        <MissingState
+          title="Change order not found"
+          body="This change order is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
       </Screen>
     );
   }
 
-  if (!order || !id) {
+  if (!loaded) {
+    return (
+      <Screen>
+        <LoadingState label="Loading change order…" />
+      </Screen>
+    );
+  }
+
+  if (!order || !job || !id || order.jobId !== id) {
     return (
       <Screen>
         <MissingState
@@ -111,10 +124,10 @@ export default function ChangeOrderDetailScreen() {
 
   return (
     <Screen>
-      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <FormKeyboard withHeader>
       <ScrollView
         style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-        contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+        contentContainerStyle={{ gap: 16, paddingBottom: 28 }}
         keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Pill
@@ -126,7 +139,7 @@ export default function ChangeOrderDetailScreen() {
         <Subtitle>
           {locked
             ? 'This proof record cannot be edited. Save or share the PDF if the customer wants a copy.'
-            : 'Review the draft, then hand the phone to the customer for a signature.'}
+            : 'Review the draft, then hand this device to the customer for a signature.'}
         </Subtitle>
         {locked ? (
           <>
@@ -144,10 +157,17 @@ export default function ChangeOrderDetailScreen() {
                   ? `${formatCad(order.priceDeltaCents)} before HST · includes 13% HST`
                   : 'HST not applied'}
               </Text>
-              <Text style={{ color: theme.heroMuted }}>
-                Signed by {order.customerName} · {order.signedAtLocal}
-              </Text>
+              <Text style={{ color: theme.heroMuted }}>Signed by {order.customerName}</Text>
+              <Text style={{ color: theme.heroMuted }}>{order.signedAtLocal}</Text>
             </HeroCard>
+            {order.signatureSvg ? (
+              <Card>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Customer signature</Text>
+                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
+                  <SvgXml xml={order.signatureSvg} width="100%" height={112} />
+                </View>
+              </Card>
+            ) : null}
             <Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Before HST</Text>
@@ -171,11 +191,6 @@ export default function ChangeOrderDetailScreen() {
                 <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Signed</Text>
                 <Text style={{ color: theme.text, fontWeight: '700', flex: 1, textAlign: 'right' }}>{order.signedAtLocal}</Text>
               </View>
-              {order.signatureSvg ? (
-                <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: theme.cardFrom, padding: 8 }}>
-                  <SvgXml xml={order.signatureSvg} width="100%" height={180} />
-                </View>
-              ) : null}
               <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Proof hash</Text>
               <Text style={{ color: theme.text, fontSize: 12 }}>{order.contentHash}</Text>
               <SecondaryButton
@@ -250,7 +265,7 @@ export default function ChangeOrderDetailScreen() {
           <SecondaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
         </View>
       )}
-      </View>
+      </FormKeyboard>
       {job && settings ? (
         <ExportSheet
           visible={showExport}

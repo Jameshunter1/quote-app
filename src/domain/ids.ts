@@ -14,10 +14,9 @@ export function formatLocalTimestamp(date = new Date()): string {
     timeZone: 'America/Toronto',
     year: 'numeric',
     month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
+    day: 'numeric',
+    hour: 'numeric',
     minute: '2-digit',
-    second: '2-digit',
     hour12: true,
     timeZoneName: 'short',
   });

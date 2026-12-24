@@ -14,14 +14,14 @@ export function notice(title: string, message?: string): void {
   Alert.alert(title, message);
 }
 
-export function confirmAction(title: string, message: string): Promise<boolean> {
+export function confirmAction(title: string, message: string, confirmLabel = 'Delete'): Promise<boolean> {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     return Promise.resolve(window.confirm(`${title}\n${message}`));
   }
   return new Promise((resolve) => {
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Delete', style: 'destructive', onPress: () => resolve(true) },
+      { text: confirmLabel, style: 'destructive', onPress: () => resolve(true) },
     ]);
   });
 }

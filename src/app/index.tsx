@@ -109,60 +109,66 @@ export default function JobsScreen() {
   const [jobs, setJobs] = useState<JobCard[]>([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<JobFilter>('All');
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     (async () => {
-      const nextJobs = await listJobs(db);
-      const cards: JobCard[] = [];
-      for (const job of nextJobs) {
-        const quote = await getQuoteForJob(db, job.id);
-        const lines = quote ? await listQuoteLines(db, quote.id) : [];
-        const orders = await listChangeOrders(db, job.id);
-        const signed = orders.filter((order) => order.status === 'signed');
-        const unsigned = orders.find((order) => order.status !== 'signed');
-        const quoteLocked = isQuoteLocked(quote);
-        const status = jobListStatus({
-          hasQuote: Boolean(quote),
-          quoteSigned: quoteLocked,
-          signedChangeCount: signed.length,
-        });
-        const latestSigned = signed
-          .map((order) => order.signedAtUtc)
-          .filter((value): value is string => Boolean(value))
-          .sort()
-          .at(-1);
-        const awaitingSignature = Boolean(unsigned) || Boolean(quote && !quoteLocked);
-        cards.push({
-          ...job,
-          totalCents: await getJobRunningTotalCents(db, job),
-          status,
-          quoteSigned: quoteLocked,
-          signedChangeCount: signed.length,
-          awaitingSignature,
-          scope: jobScopeSummary(
-            job.notes,
-            lines.map((line) => line.name),
-          ),
-          activity: jobActivityLine({
+      try {
+        const nextJobs = await listJobs(db);
+        const cards: JobCard[] = [];
+        for (const job of nextJobs) {
+          const quote = await getQuoteForJob(db, job.id);
+          const lines = quote ? await listQuoteLines(db, quote.id) : [];
+          const orders = await listChangeOrders(db, job.id);
+          const signed = orders.filter((order) => order.status === 'signed');
+          const unsigned = orders.find((order) => order.status !== 'signed');
+          const quoteLocked = isQuoteLocked(quote);
+          const status = jobListStatus({
             hasQuote: Boolean(quote),
-            quoteUpdatedAt: quote?.updatedAt,
             quoteSigned: quoteLocked,
-            quoteSignedAt: quote?.signedAtUtc,
-            createdAt: job.createdAt,
-            awaitingSignature: Boolean(unsigned),
-            unsignedSince: unsigned?.createdAt,
-            signedAt: latestSigned,
-          }),
-          followUp: quoteNeedsFollowUp({
-            hasQuote: Boolean(quote),
-            quoteUpdatedAt: quote?.updatedAt,
+            signedChangeCount: signed.length,
+          });
+          const latestSigned = signed
+            .map((order) => order.signedAtUtc)
+            .filter((value): value is string => Boolean(value))
+            .sort()
+            .at(-1);
+          const awaitingSignature = Boolean(unsigned) || Boolean(quote && !quoteLocked);
+          cards.push({
+            ...job,
+            totalCents: await getJobRunningTotalCents(db, job),
+            status,
             quoteSigned: quoteLocked,
-            hasSignedChange: signed.length > 0,
-            awaitingSignature: Boolean(unsigned),
-          }),
-        });
+            signedChangeCount: signed.length,
+            awaitingSignature,
+            scope: jobScopeSummary(
+              job.notes,
+              lines.map((line) => line.name),
+            ),
+            activity: jobActivityLine({
+              hasQuote: Boolean(quote),
+              quoteUpdatedAt: quote?.updatedAt,
+              quoteSigned: quoteLocked,
+              quoteSignedAt: quote?.signedAtUtc,
+              createdAt: job.createdAt,
+              awaitingSignature: Boolean(unsigned),
+              unsignedSince: unsigned?.createdAt,
+              signedAt: latestSigned,
+            }),
+            followUp: quoteNeedsFollowUp({
+              hasQuote: Boolean(quote),
+              quoteUpdatedAt: quote?.updatedAt,
+              quoteSigned: quoteLocked,
+              hasSignedChange: signed.length > 0,
+              awaitingSignature: Boolean(unsigned),
+            }),
+          });
+        }
+        setJobs(cards);
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load jobs on this device. Try again.');
       }
-      setJobs(cards);
     })();
   }, [db, revision]);
 
@@ -226,6 +232,9 @@ export default function JobsScreen() {
           ) : null}
         </HeroCard>
         <PrimaryButton label="Start a new job" icon="add" onPress={() => router.push('/jobs/new')} />
+        {loadError ? (
+          <EmptyState icon="alert-circle-outline" title="Jobs could not load" body={loadError} />
+        ) : null}
         {followUps.length > 0 ? (
           <Tappable onPress={() => router.push(`/jobs/${followUps[0].id}`)} style={{ width: '100%' }}>
             <View style={[styles.nudge, { backgroundColor: theme.warningWash, borderColor: theme.warning }]}>
@@ -269,7 +278,7 @@ export default function JobsScreen() {
               title={jobs.length === 0 ? 'No jobs yet' : 'No matching jobs'}
               body={
                 jobs.length === 0
-                  ? 'Create the first job on site. It stays on this phone even with no signal.'
+                  ? 'Create the first job on site. It stays on this device even with no signal.'
                   : 'Try another status, client name, street, phone number, or scope.'
               }
             />

@@ -6,7 +6,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { BottomNav } from '@/components/BottomNav';
 import { Icon } from '@/components/Icon';
 import { SyncBadge } from '@/components/SyncBadge';
-import { EmptyState, Money, Pill, Screen, Surface, Tappable, Title } from '@/components/ui';
+import { EmptyState, HeroCard, Money, Pill, Screen, Surface, Tappable } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import {
   listSignedProofRecords,
@@ -60,15 +60,17 @@ export default function ProofScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
-        <View style={styles.header}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Title>Proof</Title>
+        <HeroCard tone="proof" style={styles.hero}>
+          <View style={styles.header}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[styles.heroTitle, { color: theme.heroText }]}>Proof</Text>
+            </View>
+            <SyncBadge compact />
           </View>
-          <SyncBadge compact />
-        </View>
-        <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22 }}>
-          Signed quotes and change orders locked on this device.
-        </Text>
+          <Text style={{ color: theme.heroMuted, fontSize: 15, lineHeight: 22 }}>
+            Signed quotes and change orders locked on this device.
+          </Text>
+        </HeroCard>
         <FlatList
           data={records}
           keyExtractor={(item) => `${item.kind}-${item.record.id}`}
@@ -126,7 +128,9 @@ export default function ProofScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { padding: Spacing.lg, gap: Spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  heroTitle: { fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },
   card: { padding: Spacing.lg, gap: Spacing.sm },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },

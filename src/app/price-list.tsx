@@ -10,17 +10,17 @@ import {
   Chip,
   EmptyState,
   Field,
+  FormKeyboard,
+  HeroCard,
   Money,
   PrimaryButton,
   Screen,
   SearchField,
   SecondaryButton,
   SectionLabel,
-  Subtitle,
   Tappable,
-  Title,
 } from '@/components/ui';
-import { BottomTabInset } from '@/constants/theme';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { PRICE_CATEGORIES } from '@/data/seedPriceItems';
 import { deletePriceItem, listPriceItems, upsertPriceItem } from '@/db/repository';
 import { formatCad, parseMoneyInput } from '@/domain/money';
@@ -85,13 +85,18 @@ export default function PriceListScreen() {
       notice('Name and rate required');
       return;
     }
-    await upsertPriceItem(db, {
-      id: editingId,
-      name: name.trim(),
-      unit: unit.trim() || 'each',
-      defaultRateCents,
-      category,
-    });
+    try {
+      await upsertPriceItem(db, {
+        id: editingId,
+        name: name.trim(),
+        unit: unit.trim() || 'each',
+        defaultRateCents,
+        category,
+      });
+    } catch (err) {
+      notice('Could not save price', err instanceof Error ? err.message : 'Try again.');
+      return;
+    }
     resetForm();
     refresh();
     notice(editingId ? 'Price updated' : 'Price saved');
@@ -111,15 +116,20 @@ export default function PriceListScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0, paddingTop: 8 }}>
+        <FormKeyboard>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 12, paddingBottom: BottomTabInset }}
           keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <Title>Price list</Title>
-            <SyncBadge compact />
-          </View>
-          <Subtitle>Saved rates for on-site quotes. Starter trade items are already loaded.</Subtitle>
+          <HeroCard style={styles.hero}>
+            <View style={styles.header}>
+              <Text style={[styles.heroTitle, { color: theme.heroText }]}>Price list</Text>
+              <SyncBadge compact />
+            </View>
+            <Text style={{ color: theme.heroMuted, fontSize: 15, lineHeight: 22 }}>
+              Saved rates for on-site quotes. Starter trade items are already loaded.
+            </Text>
+          </HeroCard>
           <PrimaryButton
             label={showForm ? 'Hide item form' : 'Add a price item'}
             icon={showForm ? 'chevron-up' : 'add'}
@@ -181,14 +191,14 @@ export default function PriceListScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={`Duplicate ${item.name}`}
                           onPress={() => duplicate(item)}
-                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                          style={[styles.iconButton, { borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}>
                           <Icon name="copy-outline" size={16} color={theme.text} />
                         </Tappable>
                         <Tappable
                           accessibilityRole="button"
                           accessibilityLabel={`Edit ${item.name}`}
                           onPress={() => startEdit(item)}
-                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                          style={[styles.iconButton, { borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}>
                           <Icon name="create-outline" size={16} color={theme.text} />
                         </Tappable>
                         <Tappable
@@ -204,7 +214,7 @@ export default function PriceListScreen() {
                             refresh();
                             notice('Price deleted');
                           }}
-                          style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                          style={[styles.iconButton, { borderColor: theme.borderStrong, backgroundColor: theme.surfaceMuted }]}>
                           <Icon name="trash-outline" size={16} color={theme.accentDeep} />
                         </Tappable>
                       </View>
@@ -215,6 +225,7 @@ export default function PriceListScreen() {
             </View>
           ))}
         </ScrollView>
+        </FormKeyboard>
       </Screen>
       <BottomNav />
     </View>
@@ -222,7 +233,9 @@ export default function PriceListScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { padding: Spacing.lg, gap: Spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  heroTitle: { fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   itemTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 12 },

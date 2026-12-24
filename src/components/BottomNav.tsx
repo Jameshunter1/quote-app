@@ -42,6 +42,8 @@ export function BottomNav() {
             <Pressable
               key={tab.href}
               accessibilityRole="button"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: active }}
               onPress={() => router.navigate(tab.href)}
               style={({ pressed }) => [
                 styles.tab,

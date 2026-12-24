@@ -128,7 +128,7 @@ export async function savePdf(html: string, filename: string): Promise<SavedExpo
 
   const printed = await Print.printToFileAsync({ html });
   const uri = await persistNativeFile(printed.uri, filename);
-  return { filename, uri, message: `Saved ${filename} on this phone` };
+  return { filename, uri, message: `Saved ${filename} on this device` };
 }
 
 export async function sharePdf(html: string, filename: string): Promise<SavedExport> {
@@ -175,7 +175,7 @@ export async function saveTextFile(
   if (available) {
     await Sharing.shareAsync(uri, { mimeType, dialogTitle: filename });
   }
-  return { filename, uri, message: `Saved ${filename} on this phone` };
+  return { filename, uri, message: `Saved ${filename} on this device` };
 }
 
 export async function copyText(contents: string): Promise<SavedExport> {

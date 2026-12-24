@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
-import { ErrorText, Field, HeroCard, MissingState, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { ErrorText, Field, FormKeyboard, HeroCard, LoadingState, MissingState, Money, PrimaryButton, Screen } from '@/components/ui';
 import { buildSignatureCapture, getChangeOrder, getJob, getQuoteForJob, signAndLockChangeOrder } from '@/db/repository';
 import { applyHst, formatCad } from '@/domain/money';
 import { isQuoteLocked } from '@/domain/quoteSign';
@@ -50,7 +50,7 @@ export default function SignChangeOrderScreen() {
   async function sign() {
     if (!changeId || !id) return;
     if (!customerName.trim() || !hasInk) {
-      setError('Enter the customer name and have them sign on the phone.');
+      setError('Enter the customer name and have them sign on this device.');
       return;
     }
     try {
@@ -62,15 +62,28 @@ export default function SignChangeOrderScreen() {
     }
   }
 
-  if (!loaded) {
+  if (!id || !changeId) {
     return (
       <Screen>
-        <Subtitle>Loading change order…</Subtitle>
+        <MissingState
+          title="Change order not found"
+          body="This change order is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
       </Screen>
     );
   }
 
-  if (!job || !order || !id || !changeId) {
+  if (!loaded) {
+    return (
+      <Screen>
+        <LoadingState label="Loading change order…" />
+      </Screen>
+    );
+  }
+
+  if (!job || !order || !id || !changeId || order.jobId !== id) {
     return (
       <Screen>
         <MissingState
@@ -86,10 +99,10 @@ export default function SignChangeOrderScreen() {
   if (order.locked || order.status === 'signed') {
     return (
       <Screen>
-        <Subtitle>This change order is already signed and locked.</Subtitle>
-        <PrimaryButton
-          label="View proof"
-          icon="lock-closed"
+        <MissingState
+          title="Change order already signed"
+          body="This change order is locked and cannot be signed again."
+          actionLabel="View proof"
           onPress={() => router.replace(`/jobs/${id}/change/${changeId}`)}
         />
       </Screen>
@@ -113,9 +126,7 @@ export default function SignChangeOrderScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
@@ -125,7 +136,7 @@ export default function SignChangeOrderScreen() {
               CUSTOMER APPROVAL
             </Text>
             <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>
-              Hand the phone to the customer. After they sign, this change order locks and cannot be edited.
+              Hand this device to the customer. After they sign, this change order locks and cannot be edited.
             </Text>
             <Text style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
             <Text style={{ color: theme.heroMuted, lineHeight: 22 }}>{order.description || 'No extra details'}</Text>
@@ -136,6 +147,8 @@ export default function SignChangeOrderScreen() {
                 : 'HST not applied'}
             </Text>
           </HeroCard>
+        </ScrollView>
+        <View style={{ paddingTop: 8, paddingBottom: 16, gap: 8, flexShrink: 0 }}>
           <Field
             label="Customer name"
             value={customerName}
@@ -156,10 +169,8 @@ export default function SignChangeOrderScreen() {
             }}
           />
           <ErrorText>{error}</ErrorText>
-        </ScrollView>
-        <View style={{ paddingTop: 8, paddingBottom: 16, gap: 8, flexShrink: 0 }}>
           {!canApprove ? (
-            <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+            <Text style={{ color: theme.text, fontWeight: '700' }}>
               Name and signature required to lock.
             </Text>
           ) : null}
@@ -170,7 +181,7 @@ export default function SignChangeOrderScreen() {
             onPress={sign}
           />
         </View>
-      </KeyboardAvoidingView>
+      </FormKeyboard>
     </Screen>
   );
 }

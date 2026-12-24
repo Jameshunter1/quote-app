@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
-import { ErrorText, Field, HeroCard, MissingState, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, HeroCard, LoadingState, MissingState, Money, PrimaryButton, Screen } from '@/components/ui';
 import { Spacing, tabularNums } from '@/constants/theme';
 import { buildSignatureCapture, getJob, getQuoteForJob, listQuoteLines, signAndLockQuote } from '@/db/repository';
 import { formatCad, lineTotalCents } from '@/domain/money';
@@ -46,7 +46,7 @@ export default function SignQuoteScreen() {
   async function sign() {
     if (!id) return;
     if (!customerName.trim() || !hasInk) {
-      setError('Enter the customer name and have them sign on the phone.');
+      setError('Enter the customer name and have them sign on this device.');
       return;
     }
     try {
@@ -58,10 +58,23 @@ export default function SignQuoteScreen() {
     }
   }
 
+  if (!id) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
   if (!loaded) {
     return (
       <Screen>
-        <Subtitle>Loading quote…</Subtitle>
+        <LoadingState label="Loading quote…" />
       </Screen>
     );
   }
@@ -95,8 +108,12 @@ export default function SignQuoteScreen() {
   if (isQuoteLocked(quote)) {
     return (
       <Screen>
-        <Subtitle>This quote is already signed and locked.</Subtitle>
-        <PrimaryButton label="Back to job" icon="arrow-back" onPress={() => router.replace(`/jobs/${id}`)} />
+        <MissingState
+          title="Quote already signed"
+          body="This quote is locked and cannot be signed again."
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${id}`)}
+        />
       </Screen>
     );
   }
@@ -104,8 +121,12 @@ export default function SignQuoteScreen() {
   if (lines.length === 0) {
     return (
       <Screen>
-        <Subtitle>Add at least one quote line before asking for a signature.</Subtitle>
-        <PrimaryButton label="Back to quote" icon="arrow-back" onPress={() => router.replace(`/jobs/${id}/quote`)} />
+        <MissingState
+          title="Add a quote line first"
+          body="Add at least one quote line before asking for a signature."
+          actionLabel="Back to quote"
+          onPress={() => router.replace(`/jobs/${id}/quote`)}
+        />
       </Screen>
     );
   }
@@ -114,9 +135,7 @@ export default function SignQuoteScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.lg }}
@@ -137,8 +156,8 @@ export default function SignQuoteScreen() {
               {lines.length === 1 ? '' : 's'}
             </Text>
           </HeroCard>
-          <View style={{ gap: Spacing.sm }}>
-            {lines.map((line) => (
+          <Card>
+            {lines.map((line, index) => (
               <View
                 key={line.id}
                 style={{
@@ -146,7 +165,7 @@ export default function SignQuoteScreen() {
                   justifyContent: 'space-between',
                   gap: Spacing.md,
                   paddingVertical: 6,
-                  borderBottomWidth: 1,
+                  borderBottomWidth: index === lines.length - 1 ? 0 : 1,
                   borderBottomColor: theme.border,
                 }}>
                 <Text style={{ color: theme.text, fontWeight: '700', flex: 1 }}>
@@ -157,8 +176,10 @@ export default function SignQuoteScreen() {
                 </Money>
               </View>
             ))}
-          </View>
+          </Card>
           {quote.notes ? <Text style={{ color: theme.textSecondary, lineHeight: 22 }}>{quote.notes}</Text> : null}
+        </ScrollView>
+        <View style={{ paddingTop: Spacing.sm, paddingBottom: Spacing.md, gap: Spacing.sm, flexShrink: 0 }}>
           <Field
             label="Customer name"
             value={customerName}
@@ -179,10 +200,8 @@ export default function SignQuoteScreen() {
             }}
           />
           <ErrorText>{error}</ErrorText>
-        </ScrollView>
-        <View style={{ paddingTop: Spacing.sm, paddingBottom: Spacing.md, gap: Spacing.sm, flexShrink: 0 }}>
           {!customerName.trim() || !hasInk ? (
-            <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+            <Text style={{ color: theme.text, fontWeight: '700' }}>
               Name and signature required to lock.
             </Text>
           ) : null}
@@ -193,7 +212,7 @@ export default function SignQuoteScreen() {
             onPress={sign}
           />
         </View>
-      </KeyboardAvoidingView>
+      </FormKeyboard>
     </Screen>
   );
 }

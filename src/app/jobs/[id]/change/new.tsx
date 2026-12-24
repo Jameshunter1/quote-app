@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, MissingState, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import { addChangeOrderPhoto, createChangeOrder, getJob, getQuoteForJob } from '@/db/repository';
 import { applyHst, formatCad, parseMoneyInput } from '@/domain/money';
 import { canCreateChangeOrder } from '@/domain/quoteSign';
@@ -45,6 +45,7 @@ export default function NewChangeOrderScreen() {
   const [error, setError] = useState('');
   const [hstEnabled, setHstEnabled] = useState(true);
   const [quoteSigned, setQuoteSigned] = useState(false);
+  const [jobMissing, setJobMissing] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const theme = useTheme();
   const deltaCents = parseMoneyInput(delta);
@@ -55,6 +56,7 @@ export default function NewChangeOrderScreen() {
     (async () => {
       const job = await getJob(db, id);
       const quote = await getQuoteForJob(db, id);
+      setJobMissing(!job);
       if (job) setHstEnabled(job.hstEnabled);
       setQuoteSigned(canCreateChangeOrder(quote));
       setLoaded(true);
@@ -88,22 +90,48 @@ export default function NewChangeOrderScreen() {
     }
   }
 
-  if (!loaded) {
+  if (!id) {
     return (
       <Screen>
-        <Subtitle>Loading job…</Subtitle>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
       </Screen>
     );
   }
 
-  if (!id || !quoteSigned) {
+  if (!loaded) {
+    return (
+      <Screen>
+        <LoadingState label="Loading job…" />
+      </Screen>
+    );
+  }
+
+  if (jobMissing) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job not found"
+          body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
+  if (!quoteSigned) {
     return (
       <Screen>
         <MissingState
           title="Sign the quote first"
           body="Change orders attach to a signed quote so the extra stays easy to prove."
           actionLabel="Back to job"
-          onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+          onPress={() => router.replace(`/jobs/${id}`)}
         />
       </Screen>
     );
@@ -111,9 +139,7 @@ export default function NewChangeOrderScreen() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
@@ -170,7 +196,7 @@ export default function NewChangeOrderScreen() {
           <PrimaryButton label="Save and get signature" icon="create-outline" onPress={() => save('sign')} />
           <SecondaryButton label="Save draft change order" icon="save-outline" onPress={() => save('draft')} />
         </View>
-      </KeyboardAvoidingView>
+      </FormKeyboard>
     </Screen>
   );
 }

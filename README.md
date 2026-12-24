@@ -1,6 +1,6 @@
 # SiteProof
 
-Offline-first phone app for GTA contractors to write on-site quotes, log mid-job change orders with photo proof, capture a customer signature, and share a PDF record — even with no cell signal.
+Offline-first app for GTA contractors to write on-site quotes, log mid-job change orders with photo proof, capture a customer signature, and share a PDF record — even with no cell signal.
 
 Wedge: **Quote it on site, sign the change on the spot, and never lose money on an extra you can't prove.**
 
@@ -13,7 +13,7 @@ Currency defaults to Canadian dollars (`C$`) with optional Ontario HST (13%).
 - Reusable price list, seeded with trade starter items
 - Quote builder with quantity, unit price, optional HST, and a live running total
 - Change orders with photos and a positive or negative price difference
-- On-phone signature pad for quotes and change orders; signed records lock and store a content hash
+- Signature pad for quotes and change orders; signed records lock and store a content hash
 - Save & Export for quotes and change orders: save a PDF, share it, export CSV/JSON, or copy a text summary
 - Job timeline with the original quote, every change order, and the live running total
 - AI quote draft from a voice note, photos, and notes, with a local fallback when offline or when no AI endpoint is configured
@@ -37,7 +37,7 @@ npm run web
 
 The app works immediately in **local mode**. You do not need Supabase credentials to create jobs, quotes, change orders, signatures, or PDFs.
 
-On the phone, use the bottom tabs:
+Use the bottom tabs:
 
 - **Jobs** — start a job, search existing jobs, and open the live running total
 - **Proof** — signed quotes and change orders locked on this device
@@ -67,7 +67,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_ANON_KEY
 ```
 
 5. Restart Expo, open **Settings**, and sign in or create a sync account.
-6. Optional AI drafts: deploy `supabase/functions/quote-draft` and set `EXPO_PUBLIC_AI_DRAFT_URL` to the function URL. If the phone is offline or the URL is empty, SiteProof builds an editable local draft instead.
+6. Optional AI drafts: deploy `supabase/functions/quote-draft` and set `EXPO_PUBLIC_AI_DRAFT_URL` to the function URL. If the device is offline or the URL is empty, SiteProof builds an editable local draft instead.
 
 Storage uploads use the signed-in user id as the first folder in the object path, matching the Storage policies in the migration.
 

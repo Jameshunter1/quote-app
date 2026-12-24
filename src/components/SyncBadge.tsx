@@ -30,7 +30,7 @@ export function SyncBadge({ compact = false }: { compact?: boolean }) {
         <Text style={[styles.label, { color }]}>{label}</Text>
         {compact ? null : (
           <Text style={[styles.caption, { color: theme.textSecondary }]}>
-            {localMode ? 'Saved on this phone' : 'Cloud sync on'}
+            {localMode ? 'Saved on this device' : 'Cloud sync on'}
           </Text>
         )}
       </View>
