@@ -42,9 +42,17 @@ export default function PriceListScreen() {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [showForm, setShowForm] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    listPriceItems(db).then(setItems);
+    listPriceItems(db)
+      .then((next) => {
+        setItems(next);
+        setLoadError('');
+      })
+      .catch(() => {
+        setLoadError('Could not load the price list on this device. Try again.');
+      });
   }, [db, revision]);
 
   const grouped = useMemo(() => {
@@ -103,12 +111,17 @@ export default function PriceListScreen() {
   }
 
   async function duplicate(item: PriceItem) {
-    await upsertPriceItem(db, {
-      name: `${item.name} copy`,
-      unit: item.unit,
-      defaultRateCents: item.defaultRateCents,
-      category: item.category,
-    });
+    try {
+      await upsertPriceItem(db, {
+        name: `${item.name} copy`,
+        unit: item.unit,
+        defaultRateCents: item.defaultRateCents,
+        category: item.category,
+      });
+    } catch (err) {
+      notice('Could not duplicate price', err instanceof Error ? err.message : 'Try again.');
+      return;
+    }
     refresh();
     notice('Price duplicated', `${item.name} copy is ready to edit.`);
   }
@@ -169,7 +182,25 @@ export default function PriceListScreen() {
               <Chip key={item} label={item} active={categoryFilter === item} onPress={() => setCategoryFilter(item)} />
             ))}
           </View>
-          {grouped.length === 0 ? (
+          {loadError ? (
+            <>
+              <EmptyState icon="alert-circle-outline" title="Prices could not load" body={loadError} />
+              <PrimaryButton
+                label="Try again"
+                icon="refresh-outline"
+                onPress={() => {
+                  listPriceItems(db)
+                    .then((next) => {
+                      setItems(next);
+                      setLoadError('');
+                    })
+                    .catch(() => {
+                      setLoadError('Could not load the price list on this device. Try again.');
+                    });
+                }}
+              />
+            </>
+          ) : grouped.length === 0 ? (
             <EmptyState icon="pricetag-outline" title="No matching prices" body="Try another item name, trade, or category." />
           ) : null}
           {grouped.map((entry) => (
@@ -210,7 +241,12 @@ export default function PriceListScreen() {
                               `${item.name} will be removed from the price list.`,
                             );
                             if (!confirmed) return;
-                            await deletePriceItem(db, item.id);
+                            try {
+                              await deletePriceItem(db, item.id);
+                            } catch (err) {
+                              notice('Could not delete price', err instanceof Error ? err.message : 'Try again.');
+                              return;
+                            }
                             refresh();
                             notice('Price deleted');
                           }}
@@ -241,8 +277,8 @@ const styles = StyleSheet.create({
   itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
   iconButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderWidth: 1,
     borderRadius: 8,
     alignItems: 'center',

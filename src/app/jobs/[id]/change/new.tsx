@@ -47,6 +47,7 @@ export default function NewChangeOrderScreen() {
   const [quoteSigned, setQuoteSigned] = useState(false);
   const [jobMissing, setJobMissing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const theme = useTheme();
   const deltaCents = parseMoneyInput(delta);
   const preview = deltaCents === null ? null : applyHst(deltaCents, hstEnabled);
@@ -54,12 +55,18 @@ export default function NewChangeOrderScreen() {
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const job = await getJob(db, id);
-      const quote = await getQuoteForJob(db, id);
-      setJobMissing(!job);
-      if (job) setHstEnabled(job.hstEnabled);
-      setQuoteSigned(canCreateChangeOrder(quote));
-      setLoaded(true);
+      try {
+        const job = await getJob(db, id);
+        const quote = await getQuoteForJob(db, id);
+        setJobMissing(!job);
+        if (job) setHstEnabled(job.hstEnabled);
+        setQuoteSigned(canCreateChangeOrder(quote));
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load this job. Go back and try again.');
+      } finally {
+        setLoaded(true);
+      }
     })();
   }, [db, id]);
 
@@ -111,6 +118,19 @@ export default function NewChangeOrderScreen() {
     );
   }
 
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job could not load"
+          body={loadError}
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${id}`)}
+        />
+      </Screen>
+    );
+  }
+
   if (jobMissing) {
     return (
       <Screen>
@@ -142,7 +162,7 @@ export default function NewChangeOrderScreen() {
       <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+          contentContainerStyle={{ gap: 12, paddingBottom: 72 }}
           keyboardShouldPersistTaps="handled">
           <Subtitle>Write the extra or credit in plain language, then add photos before asking for a signature.</Subtitle>
           <Card>
@@ -162,7 +182,7 @@ export default function NewChangeOrderScreen() {
               onChangeText={setDescription}
               multiline
               placeholder="What the customer should see on the proof"
-              style={{ minHeight: 80, textAlignVertical: 'top' }}
+              style={{ minHeight: 64, textAlignVertical: 'top' }}
             />
             <Field
               label="Price difference before HST (C$)"

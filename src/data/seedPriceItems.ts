@@ -32,3 +32,14 @@ export const PRICE_CATEGORIES = [
   'Roofing',
   'Landscaping',
 ] as const;
+
+export function comparePriceItems(
+  a: { category: string; name: string },
+  b: { category: string; name: string },
+): number {
+  const rank = (category: string) => {
+    const index = (PRICE_CATEGORIES as readonly string[]).indexOf(category);
+    return index === -1 ? PRICE_CATEGORIES.length : index;
+  };
+  return rank(a.category) - rank(b.category) || a.name.localeCompare(b.name);
+}

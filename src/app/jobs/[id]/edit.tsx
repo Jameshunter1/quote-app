@@ -22,23 +22,29 @@ export default function EditJobScreen() {
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!id) return;
-    getJob(db, id).then((job) => {
-      if (!job) {
-        setMissing(true);
+    getJob(db, id)
+      .then((job) => {
+        if (!job) {
+          setMissing(true);
+          setLoaded(true);
+          return;
+        }
+        setClientName(job.clientName);
+        setClientPhone(job.clientPhone);
+        setClientEmail(job.clientEmail);
+        setSiteAddress(job.siteAddress);
+        setNotes(job.notes);
+        setHstEnabled(job.hstEnabled);
         setLoaded(true);
-        return;
-      }
-      setClientName(job.clientName);
-      setClientPhone(job.clientPhone);
-      setClientEmail(job.clientEmail);
-      setSiteAddress(job.siteAddress);
-      setNotes(job.notes);
-      setHstEnabled(job.hstEnabled);
-      setLoaded(true);
-    });
+      })
+      .catch(() => {
+        setLoadError('Could not load this job. Go back and try again.');
+        setLoaded(true);
+      });
   }, [db, id]);
 
   if (!id || missing) {
@@ -47,6 +53,19 @@ export default function EditJobScreen() {
         <MissingState
           title="Job not found"
           body="This job is no longer on this device."
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job could not load"
+          body={loadError}
           actionLabel="Back to jobs"
           onPress={() => router.replace('/')}
         />

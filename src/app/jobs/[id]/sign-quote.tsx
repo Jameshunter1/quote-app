@@ -27,19 +27,26 @@ export default function SignQuoteScreen() {
   const [hasInk, setHasInk] = useState(false);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const nextJob = await getJob(db, id);
-      const nextQuote = await getQuoteForJob(db, id);
-      setJob(nextJob);
-      setQuote(nextQuote);
-      setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
-      if (nextJob?.clientName) {
-        setCustomerName(nextJob.clientName);
+      try {
+        const nextJob = await getJob(db, id);
+        const nextQuote = await getQuoteForJob(db, id);
+        setJob(nextJob);
+        setQuote(nextQuote);
+        setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
+        if (nextJob?.clientName) {
+          setCustomerName(nextJob.clientName);
+        }
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load this quote. Go back and try again.');
+      } finally {
+        setLoaded(true);
       }
-      setLoaded(true);
     })();
   }, [db, id]);
 
@@ -75,6 +82,19 @@ export default function SignQuoteScreen() {
     return (
       <Screen>
         <LoadingState label="Loading quote…" />
+      </Screen>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Quote could not load"
+          body={loadError}
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${id}`)}
+        />
       </Screen>
     );
   }

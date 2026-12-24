@@ -44,25 +44,32 @@ export default function ChangeOrderDetailScreen() {
   const [delta, setDelta] = useState('');
   const [showExport, setShowExport] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!changeId || !id) return;
     (async () => {
-      const next = await getChangeOrder(db, changeId);
-      setOrder(next);
-      setJob(await getJob(db, id));
-      const nextQuote = await getQuoteForJob(db, id);
-      setQuote(nextQuote);
-      setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
-      setOrders(await listChangeOrders(db, id));
-      setSettings(await getSettings(db));
-      if (next) {
-        setTitle(next.title);
-        setDescription(next.description);
-        setDelta((next.priceDeltaCents / 100).toFixed(2));
-        setPhotos(await listChangeOrderPhotos(db, next.id));
+      try {
+        const next = await getChangeOrder(db, changeId);
+        setOrder(next);
+        setJob(await getJob(db, id));
+        const nextQuote = await getQuoteForJob(db, id);
+        setQuote(nextQuote);
+        setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
+        setOrders(await listChangeOrders(db, id));
+        setSettings(await getSettings(db));
+        if (next) {
+          setTitle(next.title);
+          setDescription(next.description);
+          setDelta((next.priceDeltaCents / 100).toFixed(2));
+          setPhotos(await listChangeOrderPhotos(db, next.id));
+        }
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load this change order. Go back and try again.');
+      } finally {
+        setLoaded(true);
       }
-      setLoaded(true);
     })();
   }, [changeId, db, id, revision]);
 
@@ -87,6 +94,19 @@ export default function ChangeOrderDetailScreen() {
     );
   }
 
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Change order could not load"
+          body={loadError}
+          actionLabel="Back to job"
+          onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+        />
+      </Screen>
+    );
+  }
+
   if (!order || !job || !id || order.jobId !== id) {
     return (
       <Screen>
@@ -104,7 +124,7 @@ export default function ChangeOrderDetailScreen() {
   const hstEnabled = quote?.hstEnabled ?? job?.hstEnabled ?? true;
   const changeTotals = applyHst(order.priceDeltaCents, hstEnabled);
 
-  async function save() {
+  async function save(announce = true) {
     if (!changeId) return false;
     const priceDeltaCents = parseMoneyInput(delta);
     if (priceDeltaCents === null) {
@@ -114,7 +134,9 @@ export default function ChangeOrderDetailScreen() {
     try {
       await updateChangeOrder(db, changeId, { title: title.trim(), description: description.trim(), priceDeltaCents });
       refresh();
-      notice('Saved', 'Draft change order updated.');
+      if (announce) {
+        notice('Saved', 'Draft change order updated.');
+      }
       return true;
     } catch (error) {
       notice('Locked', error instanceof ChangeOrderLockedError ? error.message : 'Could not save');
@@ -127,7 +149,7 @@ export default function ChangeOrderDetailScreen() {
       <FormKeyboard withHeader>
       <ScrollView
         style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-        contentContainerStyle={{ gap: 16, paddingBottom: 28 }}
+        contentContainerStyle={{ gap: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Pill
@@ -256,12 +278,12 @@ export default function ChangeOrderDetailScreen() {
             label="Save and get signature"
             icon="create-outline"
             onPress={async () => {
-              if (await save()) {
+              if (await save(false)) {
                 router.push(`/jobs/${id}/sign/${order.id}`);
               }
             }}
           />
-          <SecondaryButton label="Save draft" icon="save-outline" onPress={save} />
+          <SecondaryButton label="Save draft" icon="save-outline" onPress={() => save()} />
           <SecondaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
         </View>
       )}

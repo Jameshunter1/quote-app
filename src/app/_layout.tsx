@@ -45,8 +45,8 @@ function AppStack() {
             hitSlop={8}
             onPress={() => (canGoBack ? router.back() : router.replace('/'))}
             style={{
-              minWidth: 44,
-              minHeight: 44,
+              minWidth: 48,
+              minHeight: 48,
               alignItems: 'center',
               justifyContent: 'center',
               marginLeft: 4,

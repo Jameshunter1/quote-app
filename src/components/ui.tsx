@@ -241,9 +241,14 @@ export function PrimaryButton({
       style={({ pressed }) => [styles.buttonShell, { opacity: disabled ? 1 : pressed ? 0.92 : 1 }]}>
       {({ pressed }) =>
         disabled ? (
-          <View style={[styles.button, styles.secondary, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>
+          <View
+            style={[
+              styles.button,
+              styles.secondary,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.accentDeep, borderWidth: 2 },
+            ]}>
             {icon ? <Icon name={icon} color={theme.disabled} /> : null}
-            <Text numberOfLines={1} style={[styles.buttonLabel, { color: theme.disabled }]}>{label}</Text>
+            <Text style={[styles.buttonLabel, { color: theme.disabled }]}>{label}</Text>
           </View>
         ) : (
           <LinearGradient
@@ -252,7 +257,7 @@ export function PrimaryButton({
             end={{ x: 1, y: 1 }}
             style={styles.button}>
             {icon ? <Icon name={icon} color={theme.accentText} /> : null}
-            <Text numberOfLines={1} style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
+            <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
           </LinearGradient>
         )
       }
@@ -265,11 +270,13 @@ export function SecondaryButton({
   onPress,
   disabled,
   icon,
+  compact,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   icon?: IconName;
+  compact?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -281,14 +288,19 @@ export function SecondaryButton({
       style={({ pressed }) => [
         styles.button,
         styles.secondary,
+        compact ? styles.buttonCompact : null,
         {
           borderColor: disabled ? theme.border : theme.accent,
           backgroundColor: pressed ? theme.accentSoft : theme.backgroundElement,
           opacity: disabled ? 0.9 : 1,
         },
       ]}>
-      {icon ? <Icon name={icon} color={disabled ? theme.disabled : theme.accent} /> : null}
-      <Text numberOfLines={1} style={[styles.buttonLabel, { color: disabled ? theme.disabled : theme.accent }]}>{label}</Text>
+      {icon ? <Icon name={icon} size={compact ? 16 : 18} color={disabled ? theme.disabled : theme.accent} /> : null}
+      <Text
+        numberOfLines={compact ? 1 : undefined}
+        style={[styles.buttonLabel, compact ? styles.buttonLabelCompact : null, { color: disabled ? theme.disabled : theme.accent }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -307,7 +319,7 @@ export function Surface({
         colors={[theme.cardFrom, theme.cardTo]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
-        style={[styles.surfaceInner, { borderColor: theme.border }, style]}>
+        style={[styles.surfaceInner, { borderColor: theme.borderStrong }, style]}>
         {children}
       </LinearGradient>
     </View>
@@ -541,9 +553,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
-    minWidth: 44,
-    minHeight: 44,
-    height: 44,
+    minWidth: TouchTarget,
+    minHeight: TouchTarget,
+    height: TouchTarget,
     alignSelf: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -626,9 +638,18 @@ const styles = StyleSheet.create({
   secondary: {
     borderWidth: 1,
   },
+  buttonCompact: {
+    paddingHorizontal: Spacing.sm,
+    gap: Spacing.xs,
+  },
   buttonLabel: {
     fontSize: 15,
     fontWeight: '800',
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+  buttonLabelCompact: {
+    fontSize: 13,
   },
   surfaceOuter: {
     width: '100%',
@@ -726,8 +747,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
   },
   switchHit: {
-    minWidth: 48,
-    minHeight: 44,
+    minWidth: TouchTarget,
+    minHeight: TouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, ErrorText, Field, FormKeyboard, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
+import { notice } from '@/services/notice';
 import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
 import { useAppState } from '@/store/AppState';
 
@@ -20,7 +21,11 @@ export default function NewJobScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getSettings(db).then((settings) => setHstEnabled(settings.defaultHstEnabled));
+    getSettings(db)
+      .then((settings) => setHstEnabled(settings.defaultHstEnabled))
+      .catch(() => {
+        notice('Could not load tax default', 'This job starts with Ontario HST on.');
+      });
   }, [db]);
 
   async function save() {

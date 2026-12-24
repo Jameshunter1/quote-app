@@ -47,8 +47,12 @@ export function PhotoStrip({
       ) : null}
       {locked ? null : (
         <View style={styles.actions}>
-          <SecondaryButton label="Take photo" icon="camera-outline" onPress={() => add(true)} />
-          <SecondaryButton label="Choose photo" icon="images-outline" onPress={() => add(false)} />
+          <View style={styles.action}>
+            <SecondaryButton compact label="Take photo" icon="camera-outline" onPress={() => add(true)} />
+          </View>
+          <View style={styles.action}>
+            <SecondaryButton compact label="Choose photo" icon="images-outline" onPress={() => add(false)} />
+          </View>
         </View>
       )}
       {uris.length === 0 ? null : (
@@ -82,6 +86,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  actions: { gap: 8 },
+  actions: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, minWidth: 0 },
   error: { fontWeight: '700' },
 });

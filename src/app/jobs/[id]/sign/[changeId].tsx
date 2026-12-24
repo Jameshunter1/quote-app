@@ -26,24 +26,31 @@ export default function SignChangeOrderScreen() {
   const [hasInk, setHasInk] = useState(false);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const canApprove = Boolean(customerName.trim() && hasInk);
 
   useEffect(() => {
     if (!changeId) return;
     (async () => {
-      const nextOrder = await getChangeOrder(db, changeId);
-      setOrder(nextOrder);
-      if (id) {
-        const nextJob = await getJob(db, id);
-        const quote = await getQuoteForJob(db, id);
-        setJob(nextJob);
-        setQuoteSigned(isQuoteLocked(quote));
-        setHstEnabled(quote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
-        if (nextJob?.clientName) {
-          setCustomerName(nextJob.clientName);
+      try {
+        const nextOrder = await getChangeOrder(db, changeId);
+        setOrder(nextOrder);
+        if (id) {
+          const nextJob = await getJob(db, id);
+          const quote = await getQuoteForJob(db, id);
+          setJob(nextJob);
+          setQuoteSigned(isQuoteLocked(quote));
+          setHstEnabled(quote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
+          if (nextJob?.clientName) {
+            setCustomerName(nextJob.clientName);
+          }
         }
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load this change order. Go back and try again.');
+      } finally {
+        setLoaded(true);
       }
-      setLoaded(true);
     })();
   }, [changeId, db, id]);
 
@@ -79,6 +86,19 @@ export default function SignChangeOrderScreen() {
     return (
       <Screen>
         <LoadingState label="Loading change order…" />
+      </Screen>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Change order could not load"
+          body={loadError}
+          actionLabel="Back to job"
+          onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+        />
       </Screen>
     );
   }

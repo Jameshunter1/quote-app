@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   close: {
-    minHeight: 44,
+    minHeight: 48,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.md,

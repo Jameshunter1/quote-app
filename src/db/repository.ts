@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { comparePriceItems } from '@/data/seedPriceItems';
 import {
   applyChangeOrderPatch,
   assertChangeOrderMutable,
@@ -185,7 +186,7 @@ export async function listPriceItems(db: SQLiteDatabase): Promise<PriceItem[]> {
   const rows = await db.getAllAsync<PriceItemRow>(
     'SELECT * FROM price_items ORDER BY category ASC, name ASC',
   );
-  return rows.map(mapPriceItem);
+  return rows.map(mapPriceItem).sort(comparePriceItems);
 }
 
 export async function upsertPriceItem(

@@ -6,7 +6,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { BottomNav } from '@/components/BottomNav';
 import { Icon } from '@/components/Icon';
 import { SyncBadge } from '@/components/SyncBadge';
-import { EmptyState, HeroCard, Money, Pill, Screen, Surface, Tappable } from '@/components/ui';
+import { EmptyState, HeroCard, MissingState, Money, Pill, Screen, Surface, Tappable } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import {
   listSignedProofRecords,
@@ -31,17 +31,23 @@ export default function ProofScreen() {
   const { revision } = useAppState();
   const [quotes, setQuotes] = useState<(SignedQuoteProofRecord & { totalCents: number })[]>([]);
   const [changes, setChanges] = useState<SignedProofRecord[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     (async () => {
-      const signedQuotes = await listSignedQuoteProofRecords(db);
-      const withTotals = [];
-      for (const quote of signedQuotes) {
-        const lines = await listQuoteLines(db, quote.id);
-        withTotals.push({ ...quote, totalCents: quoteTotals(lines, quote.hstEnabled).totalCents });
+      try {
+        const signedQuotes = await listSignedQuoteProofRecords(db);
+        const withTotals = [];
+        for (const quote of signedQuotes) {
+          const lines = await listQuoteLines(db, quote.id);
+          withTotals.push({ ...quote, totalCents: quoteTotals(lines, quote.hstEnabled).totalCents });
+        }
+        setQuotes(withTotals);
+        setChanges(await listSignedProofRecords(db));
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load signed records on this device. Try again.');
       }
-      setQuotes(withTotals);
-      setChanges(await listSignedProofRecords(db));
     })();
   }, [db, revision]);
 
@@ -71,6 +77,14 @@ export default function ProofScreen() {
             Signed quotes and change orders locked on this device.
           </Text>
         </HeroCard>
+        {loadError ? (
+          <MissingState
+            title="Proof could not load"
+            body={loadError}
+            actionLabel="Back to jobs"
+            onPress={() => router.replace('/')}
+          />
+        ) : (
         <FlatList
           data={records}
           keyExtractor={(item) => `${item.kind}-${item.record.id}`}
@@ -121,6 +135,7 @@ export default function ProofScreen() {
             );
           }}
         />
+        )}
       </Screen>
       <BottomNav />
     </View>

@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
@@ -40,6 +40,7 @@ import type { AppSettings, ChangeOrder, Job, JobPhoto, Quote, QuoteLineItem } fr
 import { useTheme } from '@/hooks/use-theme';
 import { quoteExportActions } from '@/services/exportActions';
 import { notice } from '@/services/notice';
+import { openExternalUrl } from '@/services/openUrl';
 import { useAppState } from '@/store/AppState';
 
 export default function JobDetailScreen() {
@@ -55,6 +56,7 @@ export default function JobDetailScreen() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [showExport, setShowExport] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -68,8 +70,10 @@ export default function JobDetailScreen() {
         setLines(nextQuote ? await listQuoteLines(db, nextQuote.id) : []);
         setOrders(await listChangeOrders(db, id));
         setSettings(await getSettings(db));
+        setLoadError('');
       } catch {
         setJob(null);
+        setLoadError('Could not load this job. Go back and try again.');
       } finally {
         setLoaded(true);
       }
@@ -93,6 +97,19 @@ export default function JobDetailScreen() {
     return (
       <Screen>
         <LoadingState label="Loading job…" />
+      </Screen>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job could not load"
+          body={loadError}
+          actionLabel="Back to jobs"
+          onPress={() => router.replace('/')}
+        />
       </Screen>
     );
   }
@@ -130,11 +147,7 @@ export default function JobDetailScreen() {
   }
 
   async function openContact(url: string, fallback: string) {
-    try {
-      await Linking.openURL(url);
-    } catch {
-      notice(fallback);
-    }
+    await openExternalUrl(url, fallback);
   }
 
   const nextAction = !quote
@@ -398,7 +411,7 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: Spacing.sm },
   step: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingVertical: Spacing.sm,
@@ -412,7 +425,7 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: 13, fontWeight: '800' },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   contact: {
-    minHeight: 44,
+    minHeight: 48,
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.md,
@@ -422,8 +435,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconAction: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',

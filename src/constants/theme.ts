@@ -35,7 +35,7 @@ export const Colors = {
     tabTo: '#F4F8FD',
     backgroundSelected: '#DBEAFE',
     surfaceMuted: '#EFF6FF',
-    textSecondary: '#1E3A5F',
+    textSecondary: '#0F2744',
     placeholder: '#4A6584',
     border: '#5F7C9A',
     borderStrong: '#4F6D8C',
@@ -185,6 +185,6 @@ export const Radius = {
 } as const;
 
 export const TouchTarget = 48;
-export const BottomTabInset = 56;
+export const BottomTabInset = 72;
 export const MaxContentWidth = 960;
 export const tabularNums = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };

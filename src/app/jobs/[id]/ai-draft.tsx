@@ -31,19 +31,26 @@ export default function AiDraftScreen() {
   const [job, setJob] = useState<Job | null>(null);
   const [quoteLocked, setQuoteLocked] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const canGenerate = Boolean(notes.trim() || photos.length > 0 || voiceUri);
 
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const nextJob = await getJob(db, id);
-      const quote = await getQuoteForJob(db, id);
-      setJob(nextJob);
-      setQuoteLocked(isQuoteLocked(quote));
-      if (nextJob?.notes) {
-        setNotes(nextJob.notes);
+      try {
+        const nextJob = await getJob(db, id);
+        const quote = await getQuoteForJob(db, id);
+        setJob(nextJob);
+        setQuoteLocked(isQuoteLocked(quote));
+        if (nextJob?.notes) {
+          setNotes(nextJob.notes);
+        }
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load this job. Go back and try again.');
+      } finally {
+        setLoaded(true);
       }
-      setLoaded(true);
     })();
   }, [db, id]);
 
@@ -69,16 +76,20 @@ export default function AiDraftScreen() {
       return;
     }
     setError('');
-    const env = await readSyncEnvironment();
-    const priceItems = await listPriceItems(db);
-    const next = await quoteDraftService.generateDraft({
-      notes,
-      photoCount: photos.length,
-      voiceNoteUri: voiceUri,
-      priceItems,
-      isOnline: env.isOnline,
-    });
-    setDraft(next);
+    try {
+      const env = await readSyncEnvironment();
+      const priceItems = await listPriceItems(db);
+      const next = await quoteDraftService.generateDraft({
+        notes,
+        photoCount: photos.length,
+        voiceNoteUri: voiceUri,
+        priceItems,
+        isOnline: env.isOnline,
+      });
+      setDraft(next);
+    } catch {
+      setError('Could not build a draft. Try again.');
+    }
   }
 
   async function applyDraft() {
@@ -131,6 +142,19 @@ export default function AiDraftScreen() {
     return (
       <Screen>
         <LoadingState label="Loading job…" />
+      </Screen>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Job could not load"
+          body={loadError}
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${id}`)}
+        />
       </Screen>
     );
   }
@@ -190,8 +214,8 @@ export default function AiDraftScreen() {
               placeholder="Describe the work, materials, and access"
               style={{ minHeight: 96, textAlignVertical: 'top' }}
             />
-            <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
           </Card>
+          <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
           {draft ? (
             <Card>
               <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>2. Review the draft</Text>

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { Icon, type IconName } from '@/components/Icon';
@@ -25,7 +25,7 @@ import { formatCad } from '@/domain/money';
 import { isQuoteLocked } from '@/domain/quoteSign';
 import type { Job } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
-import { notice } from '@/services/notice';
+import { openExternalUrl } from '@/services/openUrl';
 import { useAppState } from '@/store/AppState';
 
 type JobFilter = 'All' | JobListStatus;
@@ -63,11 +63,7 @@ function directionsUrl(address: string): string {
 }
 
 async function openAction(url: string, missing: string) {
-  try {
-    await Linking.openURL(url);
-  } catch {
-    notice(missing);
-  }
+  await openExternalUrl(url, missing);
 }
 
 function QuickAction({
@@ -110,6 +106,7 @@ export default function JobsScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<JobFilter>('All');
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -170,7 +167,7 @@ export default function JobsScreen() {
         setLoadError('Could not load jobs on this device. Try again.');
       }
     })();
-  }, [db, revision]);
+  }, [db, revision, reloadKey]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -233,7 +230,10 @@ export default function JobsScreen() {
         </HeroCard>
         <PrimaryButton label="Start a new job" icon="add" onPress={() => router.push('/jobs/new')} />
         {loadError ? (
-          <EmptyState icon="alert-circle-outline" title="Jobs could not load" body={loadError} />
+          <>
+            <EmptyState icon="alert-circle-outline" title="Jobs could not load" body={loadError} />
+            <PrimaryButton label="Try again" icon="refresh-outline" onPress={() => setReloadKey((value) => value + 1)} />
+          </>
         ) : null}
         {followUps.length > 0 ? (
           <Tappable onPress={() => router.push(`/jobs/${followUps[0].id}`)} style={{ width: '100%' }}>
@@ -267,6 +267,7 @@ export default function JobsScreen() {
             </View>
           </>
         ) : null}
+        {loadError ? null : (
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}
@@ -385,6 +386,7 @@ export default function JobsScreen() {
             </Surface>
           )}
         />
+        )}
       </Screen>
       <BottomNav />
     </View>
@@ -454,7 +456,7 @@ const styles = StyleSheet.create({
   quickRow: { flexDirection: 'row', gap: Spacing.sm },
   quickAction: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     borderWidth: 1,
     borderRadius: 12,
     flexDirection: 'row',

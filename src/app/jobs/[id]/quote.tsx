@@ -39,6 +39,7 @@ import {
   listQuoteLines,
   saveQuote,
 } from '@/db/repository';
+import { comparePriceItems } from '@/data/seedPriceItems';
 import { formatCad, formatMoneyInput, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
 import { confirmAction, notice } from '@/services/notice';
 import { quoteTotals } from '@/domain/quoteMath';
@@ -75,34 +76,41 @@ export default function QuoteScreen() {
   const [showExport, setShowExport] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const nextJob = await getJob(db, id);
-      const nextQuote = await getQuoteForJob(db, id);
-      setJob(nextJob);
-      setQuote(nextQuote);
-      setPhotos(await listJobPhotos(db, id));
-      setOrders(await listChangeOrders(db, id));
-      setSettings(await getSettings(db));
-      setPriceItems(await listPriceItems(db));
-      setHstEnabled(nextQuote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
-      setNotes(nextQuote?.notes ?? '');
-      if (nextQuote) {
-        const saved = await listQuoteLines(db, nextQuote.id);
-        setLines(
-          saved.map((line) => ({
-            key: line.id,
-            priceItemId: line.priceItemId,
-            name: line.name,
-            unit: line.unit,
-            quantity: String(line.quantity),
-            unitPrice: (line.unitPriceCents / 100).toFixed(2),
-          })),
-        );
+      try {
+        const nextJob = await getJob(db, id);
+        const nextQuote = await getQuoteForJob(db, id);
+        setJob(nextJob);
+        setQuote(nextQuote);
+        setPhotos(await listJobPhotos(db, id));
+        setOrders(await listChangeOrders(db, id));
+        setSettings(await getSettings(db));
+        setPriceItems([...(await listPriceItems(db))].sort(comparePriceItems));
+        setHstEnabled(nextQuote?.hstEnabled ?? nextJob?.hstEnabled ?? true);
+        setNotes(nextQuote?.notes ?? '');
+        if (nextQuote) {
+          const saved = await listQuoteLines(db, nextQuote.id);
+          setLines(
+            saved.map((line) => ({
+              key: line.id,
+              priceItemId: line.priceItemId,
+              name: line.name,
+              unit: line.unit,
+              quantity: String(line.quantity),
+              unitPrice: (line.unitPriceCents / 100).toFixed(2),
+            })),
+          );
+        }
+        setLoadError('');
+      } catch {
+        setLoadError('Could not load this quote on this device. Go back and try again.');
+      } finally {
+        setLoaded(true);
       }
-      setLoaded(true);
     })();
   }, [db, id]);
 
@@ -190,6 +198,7 @@ export default function QuoteScreen() {
     const saved = await persistQuote();
     if (saved) {
       refresh();
+      notice('Quote saved', 'Line items and totals are stored on this device.');
     }
   }
 
@@ -246,6 +255,19 @@ export default function QuoteScreen() {
     );
   }
 
+  if (loadError) {
+    return (
+      <Screen>
+        <MissingState
+          title="Quote could not load"
+          body={loadError}
+          actionLabel="Back to job"
+          onPress={() => router.replace(`/jobs/${id}`)}
+        />
+      </Screen>
+    );
+  }
+
   if (!job) {
     return (
       <Screen>
@@ -272,7 +294,7 @@ export default function QuoteScreen() {
         <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
           <ScrollView
             style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-            contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.xxl }}>
+            contentContainerStyle={{ gap: Spacing.md, paddingBottom: 40 }}>
             <Pill label="Signed and locked" icon="lock-closed" tone="success" />
             <Subtitle>This proof record cannot be edited. Save or share the PDF if the customer wants a copy.</Subtitle>
             <HeroCard tone="proof">
@@ -553,7 +575,7 @@ export default function QuoteScreen() {
         </View>
         <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
           <SearchField value={pickerQuery} onChangeText={setPickerQuery} placeholder="Search labour, pot light, sod…" />
-          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.md }}>
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.xl }}>
             {visibleItems.map((item) => (
               <Tappable key={item.id} onPress={() => addFromPriceItem(item)}>
                 <Surface style={styles.priceRow}>
@@ -592,7 +614,7 @@ const styles = StyleSheet.create({
   lineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, width: '100%' },
   nameInput: {
     width: '100%',
-    minHeight: 44,
+    minHeight: 48,
     borderBottomWidth: 1,
     fontSize: 16,
     fontWeight: '700',
@@ -601,8 +623,8 @@ const styles = StyleSheet.create({
   },
   lineTotal: { fontSize: 16, fontWeight: '800', flexShrink: 0 },
   iconButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     flexShrink: 0,
     borderWidth: 1,
     borderRadius: Radius.control,
@@ -614,16 +636,16 @@ const styles = StyleSheet.create({
   controlLabel: { fontSize: 12, fontWeight: '700', lineHeight: 16 },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepper: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
   qtyInput: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderWidth: 1,
     borderRadius: Radius.control,
     textAlign: 'center',
@@ -632,7 +654,7 @@ const styles = StyleSheet.create({
   },
   miniField: { flexGrow: 1, flexBasis: 96, minWidth: 0, maxWidth: '100%', gap: 6 },
   miniInput: {
-    height: 44,
+    height: 48,
     width: '100%',
     minWidth: 0,
     borderWidth: 1,
@@ -641,7 +663,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   priceWrap: {
-    height: 44,
+    height: 48,
     width: '100%',
     minWidth: 0,
     overflow: 'hidden',

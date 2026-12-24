@@ -29,7 +29,11 @@ export default function SettingsScreen() {
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
-    getSettings(db).then(setSettings);
+    getSettings(db)
+      .then(setSettings)
+      .catch(() => {
+        notice('Could not load settings', 'Company details may be incomplete until you try again.');
+      });
   }, [db]);
 
   async function save() {
