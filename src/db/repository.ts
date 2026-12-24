@@ -339,6 +339,28 @@ export async function listChangeOrders(db: SQLiteDatabase, jobId: string): Promi
   return rows.map(mapChangeOrder);
 }
 
+export interface SignedProofRecord extends ChangeOrder {
+  clientName: string;
+  siteAddress: string;
+  clientPhone: string;
+}
+
+export async function listSignedProofRecords(db: SQLiteDatabase): Promise<SignedProofRecord[]> {
+  const rows = await db.getAllAsync<ChangeOrderRow & { client_name: string; site_address: string; client_phone: string }>(
+    `SELECT change_orders.*, jobs.client_name, jobs.site_address, jobs.client_phone
+     FROM change_orders
+     JOIN jobs ON jobs.id = change_orders.job_id
+     WHERE change_orders.status = 'signed'
+     ORDER BY COALESCE(change_orders.signed_at_utc, change_orders.updated_at) DESC`,
+  );
+  return rows.map((row) => ({
+    ...mapChangeOrder(row),
+    clientName: row.client_name,
+    siteAddress: row.site_address,
+    clientPhone: row.client_phone,
+  }));
+}
+
 export async function getChangeOrder(db: SQLiteDatabase, id: string): Promise<ChangeOrder | null> {
   const row = await db.getFirstAsync<ChangeOrderRow>('SELECT * FROM change_orders WHERE id = ?', id);
   return row ? mapChangeOrder(row) : null;

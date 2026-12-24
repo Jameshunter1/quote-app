@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  formatRelativeTime,
+  jobActivityLine,
+  jobScopeSummary,
+  quoteNeedsFollowUp,
+  syncBadgeLabel,
+} from '../src/domain/jobActivity';
+
+const NOW = new Date('2026-12-24T15:00:00.000Z');
+
+describe('job activity copy', () => {
+  it('formats relative times for job cards and the sync pill', () => {
+    expect(formatRelativeTime('2026-12-24T14:58:00.000Z', NOW)).toBe('2 min ago');
+    expect(formatRelativeTime('2026-12-21T15:00:00.000Z', NOW)).toBe('3 days ago');
+    expect(syncBadgeLabel({ status: 'Synced', localMode: false, settledAt: '2026-12-24T14:58:00.000Z', now: NOW })).toBe(
+      'Synced 2 min ago',
+    );
+    expect(syncBadgeLabel({ status: 'Synced', localMode: true, settledAt: '2026-12-24T14:58:00.000Z', now: NOW })).toBe(
+      'Saved 2 min ago',
+    );
+  });
+
+  it('summarizes job scope from notes or quote lines', () => {
+    expect(jobScopeSummary('Kitchen pot lights', ['Helper labour'])).toBe('Kitchen pot lights');
+    expect(jobScopeSummary('', ['Pot light install', 'Drywall patch'])).toBe('Pot light install + 1 more');
+    expect(jobScopeSummary('', [])).toBe('No scope yet');
+  });
+
+  it('surfaces stale quotes and waiting signatures', () => {
+    expect(
+      jobActivityLine({
+        hasQuote: true,
+        quoteUpdatedAt: '2026-12-21T15:00:00.000Z',
+        createdAt: '2026-12-20T15:00:00.000Z',
+        awaitingSignature: false,
+        now: NOW,
+      }),
+    ).toBe('Quoted 3 days ago · no reply');
+    expect(
+      quoteNeedsFollowUp({
+        hasQuote: true,
+        quoteUpdatedAt: '2026-12-21T15:00:00.000Z',
+        hasSignedChange: false,
+        awaitingSignature: false,
+        now: NOW,
+      }),
+    ).toBe(true);
+    expect(
+      quoteNeedsFollowUp({
+        hasQuote: true,
+        quoteUpdatedAt: '2026-12-24T12:00:00.000Z',
+        hasSignedChange: false,
+        awaitingSignature: false,
+        now: NOW,
+      }),
+    ).toBe(false);
+  });
+});

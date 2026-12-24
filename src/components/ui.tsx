@@ -56,10 +56,12 @@ export function Tappable({
 
 export function Chip({
   label,
+  count,
   active,
   onPress,
 }: {
   label: string;
+  count?: number;
   active?: boolean;
   onPress: () => void;
 }) {
@@ -75,7 +77,9 @@ export function Chip({
           borderColor: active ? theme.accent : theme.border,
         },
       ]}>
-      <Text style={[styles.chipLabel, { color: active ? theme.accentText : theme.text }]}>{label}</Text>
+      <Text style={[styles.chipLabel, { color: active ? theme.accentText : theme.text }]}>
+        {typeof count === 'number' ? `${label} ${count}` : label}
+      </Text>
     </Tappable>
   );
 }

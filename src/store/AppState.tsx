@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import * as Network from 'expo-network';
 
 import { listOutbox } from '@/db/repository';
-import { resolveSyncStatus, type SyncEnvironment } from '@/domain/syncQueue';
+import { canAttemptRemoteSync, resolveSyncStatus, type SyncEnvironment } from '@/domain/syncQueue';
 import type { SyncStatusLabel } from '@/domain/types';
 import { isSupabaseConfigured } from '@/services/config';
 import { readSyncEnvironment, syncPendingChanges } from '@/services/syncEngine';
@@ -14,6 +14,7 @@ interface AppStateValue {
   refresh: () => void;
   syncStatus: SyncStatusLabel;
   localMode: boolean;
+  lastSettledAt: string | null;
   syncNow: () => Promise<void>;
 }
 
@@ -24,28 +25,39 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0);
   const [syncStatus, setSyncStatus] = useState<SyncStatusLabel>('Offline');
   const [localMode, setLocalMode] = useState(!isSupabaseConfigured());
+  const [lastSettledAt, setLastSettledAt] = useState<string | null>(null);
 
   const updateStatus = useCallback(async () => {
     const env: SyncEnvironment = await readSyncEnvironment();
     const signedIn = Boolean(await getSignedInUserId());
     const items = await listOutbox(db);
     setLocalMode(!env.supabaseConfigured || !signedIn);
-    setSyncStatus(resolveSyncStatus({ ...env, signedIn }, items));
+    const nextStatus = resolveSyncStatus({ ...env, signedIn }, items);
+    setSyncStatus(nextStatus);
+    if (nextStatus === 'Synced') {
+      setLastSettledAt((current) => current ?? new Date().toISOString());
+    }
   }, [db]);
 
   const refresh = useCallback(() => {
     setRevision((value) => value + 1);
+    setLastSettledAt(new Date().toISOString());
     void updateStatus();
   }, [updateStatus]);
 
   const syncNow = useCallback(async () => {
     try {
       await syncPendingChanges(db);
+      const env = await readSyncEnvironment();
+      const signedIn = Boolean(await getSignedInUserId());
+      if (canAttemptRemoteSync({ ...env, signedIn })) {
+        setLastSettledAt(new Date().toISOString());
+      }
     } finally {
       await updateStatus();
-      refresh();
+      setRevision((value) => value + 1);
     }
-  }, [db, refresh, updateStatus]);
+  }, [db, updateStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,8 +82,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [syncNow, updateStatus]);
 
   const value = useMemo(
-    () => ({ revision, refresh, syncStatus, localMode, syncNow }),
-    [revision, refresh, syncStatus, localMode, syncNow],
+    () => ({ revision, refresh, syncStatus, localMode, lastSettledAt, syncNow }),
+    [revision, refresh, syncStatus, localMode, lastSettledAt, syncNow],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

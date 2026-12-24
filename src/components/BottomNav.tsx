@@ -7,8 +7,9 @@ import { Icon, type IconName } from '@/components/Icon';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-const TABS: { href: '/' | '/price-list' | '/settings'; label: string; icon: IconName; activeIcon: IconName }[] = [
+const TABS: { href: '/' | '/proof' | '/price-list' | '/settings'; label: string; icon: IconName; activeIcon: IconName }[] = [
   { href: '/', label: 'Jobs', icon: 'briefcase-outline', activeIcon: 'briefcase' },
+  { href: '/proof', label: 'Proof', icon: 'shield-checkmark-outline', activeIcon: 'shield-checkmark' },
   { href: '/price-list', label: 'Prices', icon: 'pricetag-outline', activeIcon: 'pricetag' },
   { href: '/settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
 ];

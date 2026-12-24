@@ -40,6 +40,7 @@ function AppStack() {
         animation: 'none',
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="proof" options={{ headerShown: false }} />
       <Stack.Screen name="price-list" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
       <Stack.Screen name="jobs/new" options={{ title: 'New job' }} />
