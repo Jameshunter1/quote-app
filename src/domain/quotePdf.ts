@@ -13,24 +13,26 @@ export function escapeHtml(value: string): string {
 
 const STYLES = `
   @page { margin: 28px; }
-  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0F172A; margin: 0; padding: 28px; background: #fff; }
-  .banner { background: #0F172A; color: #fff; border-radius: 12px; padding: 20px 22px; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0F172A; margin: 0; padding: 28px; background: #fff; font-variant-numeric: tabular-nums; }
+  .banner { background: #0F172A; color: #fff; border-radius: 12px; padding: 20px 22px; border-left: 6px solid #1E40AF; }
   .banner h1 { margin: 0 0 4px; font-size: 26px; }
-  .banner p { margin: 0; color: #CBD5E1; }
+  .banner p { margin: 0; color: #E2E8F0; }
   .meta { display: flex; justify-content: space-between; gap: 16px; margin-top: 18px; }
-  .card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; flex: 1; }
-  h2 { font-size: 16px; margin: 24px 0 8px; letter-spacing: 0.04em; text-transform: uppercase; color: #1D4ED8; }
+  .card { border: 1px solid #D6DEE8; border-radius: 12px; padding: 16px; flex: 1; background: #F8FAFC; }
+  h2 { font-size: 13px; margin: 24px 0 8px; letter-spacing: 0.08em; text-transform: uppercase; color: #1E40AF; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { border-bottom: 1px solid #E2E8F0; text-align: left; padding: 8px 4px; font-size: 13px; }
-  th { color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-  td.num, th.num { text-align: right; }
-  img { max-width: 220px; max-height: 160px; margin: 6px; border-radius: 8px; border: 1px solid #E2E8F0; }
+  th, td { border-bottom: 1px solid #E2E8F0; text-align: left; padding: 10px 6px; font-size: 13px; }
+  th { color: #475569; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; background: #F6F8FB; }
+  tbody tr:nth-child(even) { background: #F8FAFC; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  img { max-width: 220px; max-height: 160px; margin: 6px; border-radius: 8px; border: 1px solid #D6DEE8; }
   .muted { color: #475569; }
-  .totals { margin-top: 16px; width: 280px; margin-left: auto; }
+  .totals { margin-top: 16px; width: 300px; margin-left: auto; background: #F6F8FB; border: 1px solid #D6DEE8; border-radius: 12px; padding: 12px 16px; }
   .totals p { display: flex; justify-content: space-between; margin: 6px 0; }
   .grand { font-size: 20px; font-weight: 800; color: #0F172A; border-top: 2px solid #0F172A; padding-top: 8px; }
-  .sig svg { width: 320px; height: 140px; border: 1px solid #E2E8F0; background: #fff; border-radius: 8px; }
+  .sig svg { width: 320px; height: 140px; border: 1px solid #D6DEE8; background: #fff; border-radius: 8px; }
   .hash { font-size: 11px; word-break: break-all; color: #475569; }
+  .status { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: #ECFDF5; color: #047857; font-weight: 800; font-size: 12px; }
 `;
 
 function contractorBlock(settings: AppSettings): string {
@@ -142,7 +144,7 @@ export function renderChangeOrderHtml(input: {
     <p>${escapeHtml(input.order.description || 'No description')}</p>
     <p><strong>${deltaLabel}:</strong> ${formatCad(input.order.priceDeltaCents)} before HST</p>
     <p>HST: ${hstEnabled ? '13% applied on the running total' : 'Not applied'}</p>
-    <p>Status: ${input.order.status === 'signed' ? 'Approved and locked' : 'Draft — not yet signed'}</p>
+    <p class="status">${input.order.status === 'signed' ? 'Approved and locked' : 'Draft — not yet signed'}</p>
     <p class="grand">Updated running total: ${formatCad(running.runningTotalCents)}</p>
     <h2>Photo proof</h2>
     ${input.photoHtml || '<p class="muted">No photos attached.</p>'}

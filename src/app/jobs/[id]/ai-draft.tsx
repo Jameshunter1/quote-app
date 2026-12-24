@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import { getJob, listPriceItems, saveQuote } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import type { QuoteDraft } from '@/domain/types';
@@ -25,6 +25,8 @@ export default function AiDraftScreen() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [voiceUri, setVoiceUri] = useState<string | null>(null);
   const [draft, setDraft] = useState<QuoteDraft | null>(null);
+  const [error, setError] = useState('');
+  const canGenerate = Boolean(notes.trim() || photos.length > 0 || voiceUri);
 
   useEffect(() => {
     AudioModule.requestRecordingPermissionsAsync();
@@ -42,6 +44,11 @@ export default function AiDraftScreen() {
   }
 
   async function generate() {
+    if (!canGenerate) {
+      setError('Add a voice note, typed notes, or at least one photo before generating a draft.');
+      return;
+    }
+    setError('');
     const env = await readSyncEnvironment();
     const priceItems = await listPriceItems(db);
     const next = await quoteDraftService.generateDraft({
@@ -84,6 +91,7 @@ export default function AiDraftScreen() {
         </Subtitle>
         <Card>
           <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>1. Capture the job</Text>
+          <Subtitle>Use any one of voice, notes, or photos. Offline drafts still use your price list.</Subtitle>
           <SecondaryButton
             label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
             icon={recorderState.isRecording ? 'stop-circle-outline' : 'mic-outline'}
@@ -100,9 +108,16 @@ export default function AiDraftScreen() {
           />
           <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
         </Card>
-        <PrimaryButton label="Generate editable draft" icon="sparkles-outline" onPress={generate} />
+        <ErrorText>{error}</ErrorText>
+        <PrimaryButton
+          label="Generate editable draft"
+          icon="sparkles-outline"
+          disabled={!canGenerate}
+          onPress={generate}
+        />
         {draft ? (
           <Card>
+            <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>2. Review the draft</Text>
             <Pill
               label={draft.source === 'local-fallback' ? 'Local draft' : 'AI draft'}
               icon={draft.source === 'local-fallback' ? 'phone-portrait-outline' : 'sparkles-outline'}

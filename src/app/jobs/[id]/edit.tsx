@@ -5,6 +5,8 @@ import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
 import { Card, ErrorText, Field, PrimaryButton, Screen, ToggleRow } from '@/components/ui';
 import { getJob, updateJob } from '@/db/repository';
+import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
+import { notice } from '@/services/notice';
 import { useAppState } from '@/store/AppState';
 
 export default function EditJobScreen() {
@@ -37,6 +39,11 @@ export default function EditJobScreen() {
       setError('Enter the customer name before saving.');
       return;
     }
+    const nextError = contactError(clientPhone, clientEmail);
+    if (nextError) {
+      setError(nextError);
+      return;
+    }
     await updateJob(db, id, {
       clientName: clientName.trim(),
       clientPhone: clientPhone.trim(),
@@ -46,6 +53,7 @@ export default function EditJobScreen() {
       hstEnabled,
     });
     refresh();
+    notice('Job updated');
     router.back();
   }
 
@@ -62,8 +70,20 @@ export default function EditJobScreen() {
                 setError('');
               }}
             />
-            <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
-            <Field label="Email" value={clientEmail} onChangeText={setClientEmail} autoCapitalize="none" />
+            <Field
+              label="Phone"
+              value={clientPhone}
+              onChangeText={setClientPhone}
+              keyboardType="phone-pad"
+              error={clientPhone && !isValidPhone(clientPhone) ? 'Use 7 to 15 digits.' : undefined}
+            />
+            <Field
+              label="Email"
+              value={clientEmail}
+              onChangeText={setClientEmail}
+              autoCapitalize="none"
+              error={clientEmail && !isValidEmail(clientEmail) ? 'Enter a valid email.' : undefined}
+            />
             <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
             <Field
               label="Job notes"

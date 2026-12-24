@@ -41,6 +41,16 @@ export function parseQuantityInput(raw: string): number | null {
   return value;
 }
 
+export function formatMoneyInput(raw: string): string {
+  const cents = parseMoneyInput(raw);
+  if (cents === null) {
+    return raw;
+  }
+  const sign = cents < 0 ? '-' : '';
+  const absolute = Math.abs(cents);
+  return `${sign}${Math.floor(absolute / 100)}.${(absolute % 100).toString().padStart(2, '0')}`;
+}
+
 export function formatCad(cents: number): string {
   const sign = cents < 0 ? '-' : '';
   const absolute = Math.abs(cents);

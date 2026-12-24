@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
@@ -115,8 +116,21 @@ export default function ChangeOrderDetailScreen() {
             <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
             <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
             <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
-            {order.signatureSvg ? <SvgXml xml={order.signatureSvg} width="100%" height={160} /> : null}
+            {order.signatureSvg ? (
+              <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 8 }}>
+                <SvgXml xml={order.signatureSvg} width="100%" height={180} />
+              </View>
+            ) : null}
             <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
+            <SecondaryButton
+              label="Copy proof hash"
+              icon="copy-outline"
+              onPress={async () => {
+                if (!order.contentHash) return;
+                await Clipboard.setStringAsync(order.contentHash);
+                notice('Proof hash copied');
+              }}
+            />
           </Card>
         ) : (
           <>

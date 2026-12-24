@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Line, Path } from 'react-native-svg';
 
 import { useTheme } from '@/hooks/use-theme';
 import { SecondaryButton } from './ui';
@@ -38,11 +38,17 @@ export function SignaturePad({
     onChange(strokesToSvg(next, sizeRef.current.width, sizeRef.current.height), hasInk);
   }
 
+  function replace(next: Point[][]) {
+    strokesRef.current = next;
+    setStrokes(next);
+    publish(next, next.some((stroke) => stroke.length > 1));
+  }
+
   return (
     <View style={styles.wrap}>
       <Text style={[styles.caption, { color: theme.text }]}>Customer signs here</Text>
       <View
-        style={[styles.pad, { borderColor: theme.border, backgroundColor: '#FFFFFF' }]}
+        style={[styles.pad, { borderColor: theme.borderStrong, backgroundColor: '#FFFFFF' }]}
         onLayout={(event) => {
           sizeRef.current = {
             width: event.nativeEvent.layout.width,
@@ -77,14 +83,15 @@ export function SignaturePad({
           );
         }}>
         {strokes.length === 0 ? (
-          <Text style={[styles.placeholder, { color: theme.textSecondary }]}>Draw the signature with a finger</Text>
+          <Text style={[styles.placeholder, { color: theme.textSecondary }]}>Sign above the line with a finger</Text>
         ) : null}
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Line x1="24" y1="78%" x2="92%" y2="78%" stroke="#CBD5E1" strokeWidth="1.5" />
           {strokes.map((stroke, index) => (
             <Path
               key={index}
               d={strokeToPath(stroke)}
-              stroke="#111111"
+              stroke="#0F172A"
               strokeWidth={3}
               fill="none"
               strokeLinecap="round"
@@ -93,15 +100,24 @@ export function SignaturePad({
           ))}
         </Svg>
       </View>
-      <SecondaryButton
-        label="Clear signature"
-        icon="refresh-outline"
-        onPress={() => {
-          strokesRef.current = [];
-          setStrokes([]);
-          onChange('', false);
-        }}
-      />
+      <View style={styles.actions}>
+        <View style={{ flex: 1 }}>
+          <SecondaryButton
+            label="Undo stroke"
+            icon="arrow-undo-outline"
+            disabled={strokes.length === 0}
+            onPress={() => replace(strokesRef.current.slice(0, -1))}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <SecondaryButton
+            label="Clear"
+            icon="refresh-outline"
+            disabled={strokes.length === 0}
+            onPress={() => replace([])}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -110,8 +126,8 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   caption: { fontSize: 15, fontWeight: '800' },
   pad: {
-    height: 220,
-    borderWidth: 1,
+    height: 260,
+    borderWidth: 1.5,
     borderRadius: 12,
     overflow: 'hidden',
     justifyContent: 'center',
@@ -121,4 +137,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  actions: { flexDirection: 'row', gap: 8 },
 });

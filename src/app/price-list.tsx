@@ -1,19 +1,23 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
+import { Icon } from '@/components/Icon';
 import { SyncBadge } from '@/components/SyncBadge';
 import {
   Card,
+  Chip,
   EmptyState,
   Field,
   Money,
   PrimaryButton,
   Screen,
+  SearchField,
   SecondaryButton,
   SectionLabel,
   Subtitle,
+  Tappable,
   Title,
 } from '@/components/ui';
 import { PRICE_CATEGORIES } from '@/data/seedPriceItems';
@@ -35,6 +39,7 @@ export default function PriceListScreen() {
   const [rate, setRate] = useState('');
   const [category, setCategory] = useState<string>(PRICE_CATEGORIES[0]);
   const [query, setQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
@@ -43,14 +48,17 @@ export default function PriceListScreen() {
 
   const grouped = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const filtered = items.filter((item) =>
-      needle ? item.name.toLowerCase().includes(needle) || item.category.toLowerCase().includes(needle) : true,
-    );
+    const filtered = items.filter((item) => {
+      const matchesCategory = categoryFilter === 'All' || item.category === categoryFilter;
+      const matchesQuery =
+        !needle || item.name.toLowerCase().includes(needle) || item.category.toLowerCase().includes(needle);
+      return matchesCategory && matchesQuery;
+    });
     const categories = [...new Set([...PRICE_CATEGORIES, ...filtered.map((item) => item.category)])];
     return categories
       .map((group) => ({ group, items: filtered.filter((item) => item.category === group) }))
       .filter((entry) => entry.items.length > 0);
-  }, [items, query]);
+  }, [items, query, categoryFilter]);
 
   function startEdit(item: PriceItem) {
     setEditingId(item.id);
@@ -85,6 +93,18 @@ export default function PriceListScreen() {
     });
     resetForm();
     refresh();
+    notice(editingId ? 'Price updated' : 'Price saved');
+  }
+
+  async function duplicate(item: PriceItem) {
+    await upsertPriceItem(db, {
+      name: `${item.name} copy`,
+      unit: item.unit,
+      defaultRateCents: item.defaultRateCents,
+      category: item.category,
+    });
+    refresh();
+    notice('Price duplicated', `${item.name} copy is ready to edit.`);
   }
 
   return (
@@ -114,54 +134,57 @@ export default function PriceListScreen() {
               <Field label="Default rate (C$)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
               <Text style={{ color: theme.text, fontWeight: '700' }}>Category</Text>
               <View style={styles.chips}>
-                {PRICE_CATEGORIES.map((item) => {
-                  const active = category === item;
-                  return (
-                    <Pressable
-                      key={item}
-                      onPress={() => setCategory(item)}
-                      style={[
-                        styles.chip,
-                        {
-                          backgroundColor: active ? theme.accent : theme.backgroundElement,
-                          borderColor: active ? theme.accent : theme.border,
-                        },
-                      ]}>
-                      <Text style={{ color: active ? theme.accentText : theme.text, fontWeight: '800' }}>{item}</Text>
-                    </Pressable>
-                  );
-                })}
+                {PRICE_CATEGORIES.map((item) => (
+                  <Chip key={item} label={item} active={category === item} onPress={() => setCategory(item)} />
+                ))}
               </View>
               <PrimaryButton label={editingId ? 'Update item' : 'Save item'} icon="checkmark" onPress={save} />
               {editingId ? <SecondaryButton label="Cancel edit" icon="close" onPress={resetForm} /> : null}
             </Card>
           ) : null}
-          <Field label="Search prices" value={query} onChangeText={setQuery} placeholder="Item or trade" />
+          <SearchField value={query} onChangeText={setQuery} placeholder="Search item or trade" />
+          <View style={styles.chips}>
+            <Chip label="All" active={categoryFilter === 'All'} onPress={() => setCategoryFilter('All')} />
+            {PRICE_CATEGORIES.map((item) => (
+              <Chip key={item} label={item} active={categoryFilter === item} onPress={() => setCategoryFilter(item)} />
+            ))}
+          </View>
           {grouped.length === 0 ? (
-            <EmptyState icon="pricetag-outline" title="No matching prices" body="Try another item name or trade." />
+            <EmptyState icon="pricetag-outline" title="No matching prices" body="Try another item name, trade, or category." />
           ) : null}
           {grouped.map((entry) => (
             <View key={entry.group} style={{ gap: 8 }}>
               <SectionLabel>{entry.group}</SectionLabel>
               {entry.items.map((item) => (
-                <Card key={item.id}>
-                  <View style={styles.itemTop}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>{item.name}</Text>
-                      <Text style={{ color: theme.textSecondary }}>per {item.unit}</Text>
+                <Tappable key={item.id} onPress={() => startEdit(item)} style={{ width: '100%' }}>
+                  <Card>
+                    <View style={styles.itemTop}>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>{item.name}</Text>
+                        <Text style={{ color: theme.textSecondary }}>per {item.unit}</Text>
+                      </View>
+                      <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>
+                        {formatCad(item.defaultRateCents)}
+                      </Money>
                     </View>
-                    <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>
-                      {formatCad(item.defaultRateCents)}
-                    </Money>
-                  </View>
-                  <View style={styles.row}>
-                    <View style={{ flex: 1 }}>
-                      <SecondaryButton label="Edit" icon="create-outline" onPress={() => startEdit(item)} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <SecondaryButton
-                        label="Delete"
-                        icon="trash-outline"
+                    <View style={styles.row}>
+                      <Tappable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Duplicate ${item.name}`}
+                        onPress={() => duplicate(item)}
+                        style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                        <Icon name="copy-outline" size={16} color={theme.text} />
+                      </Tappable>
+                      <Tappable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${item.name}`}
+                        onPress={() => startEdit(item)}
+                        style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                        <Icon name="create-outline" size={16} color={theme.text} />
+                      </Tappable>
+                      <Tappable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete ${item.name}`}
                         onPress={async () => {
                           const confirmed = await confirmAction(
                             'Delete this price item?',
@@ -170,11 +193,14 @@ export default function PriceListScreen() {
                           if (!confirmed) return;
                           await deletePriceItem(db, item.id);
                           refresh();
+                          notice('Price deleted');
                         }}
-                      />
+                        style={[styles.iconButton, { borderColor: theme.border, backgroundColor: theme.dangerWash }]}>
+                        <Icon name="trash-outline" size={16} color={theme.danger} />
+                      </Tappable>
                     </View>
-                  </View>
-                </Card>
+                  </Card>
+                </Tappable>
               ))}
             </View>
           ))}
@@ -188,7 +214,16 @@ export default function PriceListScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  filterScroll: { flexGrow: 0, flexShrink: 0 },
+  filterRow: { gap: 8, alignItems: 'center', paddingRight: 8 },
   itemTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

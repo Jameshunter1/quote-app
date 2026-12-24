@@ -10,6 +10,7 @@ import {
   EmptyState,
   Field,
   Money,
+  SearchField,
   PrimaryButton,
   Screen,
   SecondaryButton,
@@ -28,7 +29,8 @@ import {
   listQuoteLines,
   saveQuote,
 } from '@/db/repository';
-import { formatCad, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
+import { formatCad, formatMoneyInput, lineTotalCents, parseMoneyInput, parseQuantityInput } from '@/domain/money';
+import { notice } from '@/services/notice';
 import { quoteTotals } from '@/domain/quoteMath';
 import type { AppSettings, ChangeOrder, Job, JobPhoto, PriceItem, Quote } from '@/domain/types';
 import { useTheme } from '@/hooks/use-theme';
@@ -116,6 +118,16 @@ export default function QuoteScreen() {
     updateLine(index, { quantity: String(Math.max(0, Number((current + delta).toFixed(2)))) });
   }
 
+  function duplicateLine(index: number) {
+    const line = lines[index];
+    if (!line) return;
+    setLines((current) => [
+      ...current.slice(0, index + 1),
+      { ...line, key: `${line.key}-copy-${Date.now()}` },
+      ...current.slice(index + 1),
+    ]);
+  }
+
   function addCustom() {
     setLines((current) => [
       ...current,
@@ -161,6 +173,7 @@ export default function QuoteScreen() {
     const saved = await persistQuote();
     if (saved) {
       setStatus('Quote saved on this phone.');
+      notice('Quote saved', 'Totals are stored on this phone.');
     }
   }
 
@@ -244,6 +257,13 @@ export default function QuoteScreen() {
                 </Money>
                 <Tappable
                   accessibilityRole="button"
+                  accessibilityLabel="Duplicate line"
+                  onPress={() => duplicateLine(index)}
+                  style={[styles.iconButton, { borderColor: theme.border }]}>
+                  <Icon name="copy-outline" size={16} color={theme.text} />
+                </Tappable>
+                <Tappable
+                  accessibilityRole="button"
                   accessibilityLabel="Remove line"
                   onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
                   style={[styles.iconButton, { borderColor: theme.border }]}>
@@ -296,6 +316,7 @@ export default function QuoteScreen() {
                       value={line.unitPrice}
                       keyboardType="decimal-pad"
                       onChangeText={(value) => updateLine(index, { unitPrice: value })}
+                      onBlur={() => updateLine(index, { unitPrice: formatMoneyInput(line.unitPrice) })}
                       style={[styles.priceInput, tabularNums, { color: theme.text }]}
                     />
                   </View>
@@ -343,12 +364,7 @@ export default function QuoteScreen() {
         </View>
         </View>
         <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
-          <Field
-            label="Search price list"
-            value={pickerQuery}
-            onChangeText={setPickerQuery}
-            placeholder="Labour, pot light, sod…"
-          />
+          <SearchField value={pickerQuery} onChangeText={setPickerQuery} placeholder="Search labour, pot light, sod…" />
           <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.md }}>
             {visibleItems.map((item) => (
               <Tappable key={item.id} onPress={() => addFromPriceItem(item)}>

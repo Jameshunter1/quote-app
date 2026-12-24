@@ -1,13 +1,37 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle } from '@/components/ui';
-import { addChangeOrderPhoto, createChangeOrder } from '@/db/repository';
-import { parseMoneyInput } from '@/domain/money';
+import { Card, ErrorText, Field, Money, PrimaryButton, Screen, Subtitle } from '@/components/ui';
+import { addChangeOrderPhoto, createChangeOrder, getJob } from '@/db/repository';
+import { applyHst, formatCad, parseMoneyInput } from '@/domain/money';
+import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
+
+function ViewlessPreview({
+  before,
+  hst,
+  after,
+  color,
+  muted,
+}: {
+  before: string;
+  hst: string;
+  after: string;
+  color: string;
+  muted: string;
+}) {
+  return (
+    <>
+      <Subtitle>Running-total impact after the customer signs</Subtitle>
+      <Money style={{ color: muted }}>Before HST {before}</Money>
+      <Money style={{ color: muted }}>HST {hst}</Money>
+      <Money style={{ color, fontWeight: '800', fontSize: 18 }}>Change total {after}</Money>
+    </>
+  );
+}
 
 export default function NewChangeOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,6 +42,17 @@ export default function NewChangeOrderScreen() {
   const [delta, setDelta] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [hstEnabled, setHstEnabled] = useState(true);
+  const theme = useTheme();
+  const deltaCents = parseMoneyInput(delta);
+  const preview = deltaCents === null ? null : applyHst(deltaCents, hstEnabled);
+
+  useEffect(() => {
+    if (!id) return;
+    getJob(db, id).then((job) => {
+      if (job) setHstEnabled(job.hstEnabled);
+    });
+  }, [db, id]);
 
   async function save() {
     if (!id || !title.trim()) {
@@ -74,9 +109,19 @@ export default function NewChangeOrderScreen() {
               }}
               keyboardType="numbers-and-punctuation"
             />
-            <Subtitle>
-              If Ontario HST is on, 13% is added to this amount in the job running total after the customer signs.
-            </Subtitle>
+            {preview ? (
+              <ViewlessPreview
+                before={formatCad(preview.subtotalCents)}
+                hst={hstEnabled ? formatCad(preview.hstCents) : 'Not applied'}
+                after={formatCad(preview.totalCents)}
+                color={theme.ink}
+                muted={theme.textSecondary}
+              />
+            ) : (
+              <Subtitle>
+                If Ontario HST is on, 13% is added to this amount in the job running total after the customer signs.
+              </Subtitle>
+            )}
           </Card>
           <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
           <ErrorText>{error}</ErrorText>

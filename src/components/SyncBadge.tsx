@@ -11,7 +11,7 @@ export function SyncBadge({ compact = false }: { compact?: boolean }) {
   const color =
     syncStatus === 'Offline' ? theme.offline : syncStatus === 'Pending Sync' ? theme.pending : theme.synced;
   const wash =
-    syncStatus === 'Offline' ? '#FEF2F2' : syncStatus === 'Pending Sync' ? '#FFFBEB' : '#ECFDF5';
+    syncStatus === 'Offline' ? theme.offlineWash : syncStatus === 'Pending Sync' ? theme.pendingWash : theme.syncedWash;
   const icon = syncStatus === 'Offline' ? 'cloud-offline-outline' : syncStatus === 'Pending Sync' ? 'sync-outline' : 'checkmark-circle';
 
   return (

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
 import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
+import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
 import { useAppState } from '@/store/AppState';
 
 export default function NewJobScreen() {
@@ -18,19 +19,27 @@ export default function NewJobScreen() {
   const [hstEnabled, setHstEnabled] = useState(true);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    getSettings(db).then((settings) => setHstEnabled(settings.defaultHstEnabled));
+  }, [db]);
+
   async function save() {
     if (!clientName.trim()) {
       setError('Enter the customer name before saving the job.');
       return;
     }
-    const settings = await getSettings(db);
+    const nextError = contactError(clientPhone, clientEmail);
+    if (nextError) {
+      setError(nextError);
+      return;
+    }
     const job = await createJob(db, {
       clientName: clientName.trim(),
       clientPhone: clientPhone.trim(),
       clientEmail: clientEmail.trim(),
       siteAddress: siteAddress.trim(),
       notes: notes.trim(),
-      hstEnabled: hstEnabled ?? settings.defaultHstEnabled,
+      hstEnabled,
     });
     refresh();
     router.replace(`/jobs/${job.id}`);
@@ -51,27 +60,38 @@ export default function NewJobScreen() {
                 setError('');
               }}
               autoCapitalize="words"
+              placeholder="Maya Chen"
             />
-            <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
+            <Field
+              label="Phone"
+              value={clientPhone}
+              onChangeText={setClientPhone}
+              keyboardType="phone-pad"
+              placeholder="416-555-0148"
+              error={clientPhone && !isValidPhone(clientPhone) ? 'Use 7 to 15 digits.' : undefined}
+            />
             <Field
               label="Email"
               value={clientEmail}
               onChangeText={setClientEmail}
               keyboardType="email-address"
               autoCapitalize="none"
+              placeholder="maya@example.com"
+              error={clientEmail && !isValidEmail(clientEmail) ? 'Enter a valid email.' : undefined}
             />
-            <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
+            <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} placeholder="18 Queen St E, Toronto" />
             <Field
               label="Job notes"
               value={notes}
               onChangeText={setNotes}
               multiline
+              placeholder="Access notes, parking, or scope"
               style={{ minHeight: 96, textAlignVertical: 'top' }}
             />
           </Card>
           <ToggleRow
             label="Apply Ontario HST (13%)"
-            hint="You can change this later on the quote."
+            hint="Starts from your Settings default. You can change this later on the quote."
             value={hstEnabled}
             onValueChange={setHstEnabled}
           />

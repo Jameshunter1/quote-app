@@ -54,6 +54,67 @@ export function Tappable({
   );
 }
 
+export function Chip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Tappable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: active ? theme.accent : theme.backgroundElement,
+          borderColor: active ? theme.accent : theme.border,
+        },
+      ]}>
+      <Text style={[styles.chipLabel, { color: active ? theme.accentText : theme.text }]}>{label}</Text>
+    </Tappable>
+  );
+}
+
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+}) {
+  const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View
+      style={[
+        styles.search,
+        {
+          borderColor: focused ? theme.accent : theme.border,
+          backgroundColor: focused ? theme.backgroundSelected : theme.backgroundElement,
+        },
+      ]}>
+      <Icon name="search-outline" size={18} color={theme.textSecondary} />
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={theme.textSecondary}
+        autoCapitalize="none"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.searchInput, { color: theme.text, outlineWidth: 0 }]}
+      />
+    </View>
+  );
+}
+
 export function Title({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return <Text style={[styles.title, { color: theme.text }]}>{children}</Text>;
@@ -87,8 +148,9 @@ export function Money({
 export function Field({
   label,
   hint,
+  error,
   ...props
-}: TextInputProps & { label: string; hint?: string }) {
+}: TextInputProps & { label: string; hint?: string; error?: string }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -110,13 +172,14 @@ export function Field({
           styles.input,
           {
             color: theme.text,
-            borderColor: focused ? theme.accent : theme.border,
-            backgroundColor: focused ? theme.backgroundSelected : theme.backgroundElement,
+            borderColor: error ? theme.danger : focused ? theme.accent : theme.border,
+            backgroundColor: error ? theme.dangerWash : focused ? theme.backgroundSelected : theme.backgroundElement,
             outlineWidth: 0,
           },
           props.style,
         ]}
       />
+      {error ? <Text style={[styles.hint, { color: theme.danger, fontWeight: '700' }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -134,14 +197,20 @@ export function PrimaryButton({
 }) {
   const theme = useTheme();
   return (
-    <Tappable
+    <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={[styles.button, { backgroundColor: theme.accent, opacity: disabled ? 0.5 : 1 }]}>
+      style={({ pressed }) => [
+        styles.button,
+        {
+          backgroundColor: disabled ? theme.disabled : pressed ? theme.accentDeep : theme.accent,
+          opacity: disabled ? 0.7 : 1,
+        },
+      ]}>
       {icon ? <Icon name={icon} color={theme.accentText} /> : null}
       <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
-    </Tappable>
+    </Pressable>
   );
 }
 
@@ -158,22 +227,22 @@ export function SecondaryButton({
 }) {
   const theme = useTheme();
   return (
-    <Tappable
+    <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={[
+      style={({ pressed }) => [
         styles.button,
         styles.secondary,
         {
           borderColor: theme.border,
-          backgroundColor: theme.backgroundElement,
-          opacity: disabled ? 0.5 : 1,
+          backgroundColor: pressed ? theme.surfaceMuted : theme.backgroundElement,
+          opacity: disabled ? 0.55 : 1,
         },
       ]}>
-      {icon ? <Icon name={icon} color={theme.text} /> : null}
-      <Text style={[styles.buttonLabel, { color: theme.text }]}>{label}</Text>
-    </Tappable>
+      {icon ? <Icon name={icon} color={disabled ? theme.disabled : theme.text} /> : null}
+      <Text style={[styles.buttonLabel, { color: disabled ? theme.disabled : theme.text }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -217,8 +286,20 @@ export function Pill({
             : tone === 'locked'
               ? theme.locked
               : theme.ink;
+  const wash =
+    tone === 'success'
+      ? theme.successWash
+      : tone === 'warning'
+        ? theme.warningWash
+        : tone === 'danger'
+          ? theme.dangerWash
+          : tone === 'quote'
+            ? theme.quoteWash
+            : tone === 'locked'
+              ? theme.lockedWash
+              : theme.chip;
   return (
-    <View style={[styles.pill, { backgroundColor: theme.chip, borderColor: theme.border }]}>
+    <View style={[styles.pill, { backgroundColor: wash, borderColor: theme.border }]}>
       {icon ? <Icon name={icon} size={12} color={color} /> : null}
       <Text style={[styles.pillLabel, { color }]}>{label}</Text>
     </View>
@@ -327,6 +408,36 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
+  },
+  chip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    minHeight: 36,
+    height: 36,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  chipLabel: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  search: {
+    minHeight: TouchTarget,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 16,
+    paddingVertical: Spacing.sm,
   },
   title: {
     fontSize: 28,

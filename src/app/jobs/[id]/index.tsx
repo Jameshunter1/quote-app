@@ -1,7 +1,8 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { Icon } from '@/components/Icon';
@@ -74,6 +75,8 @@ export default function JobDetailScreen() {
 
   const totals = runningTotals(lines, quote?.hstEnabled ?? job.hstEnabled, orders);
   const unsigned = orders.find((order) => order.status !== 'signed');
+  const quoteDone = Boolean(quote);
+  const proofDone = orders.some((order) => order.status === 'signed') && !unsigned;
 
   function openExport() {
     if (!quote) {
@@ -81,6 +84,11 @@ export default function JobDetailScreen() {
       return;
     }
     setShowExport(true);
+  }
+
+  async function copyValue(label: string, value: string) {
+    await Clipboard.setStringAsync(value);
+    notice(`${label} copied`);
   }
 
   const nextAction = !quote
@@ -93,25 +101,77 @@ export default function JobDetailScreen() {
         }
       : { label: 'Save & Export', icon: 'share-outline' as const, onPress: openExport };
 
+  const steps = [
+    { label: 'Details', done: true },
+    { label: 'Quote', done: quoteDone },
+    { label: 'Proof', done: proofDone },
+  ];
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.xxl }}>
         <View style={styles.header}>
           <View style={{ flex: 1, gap: Spacing.xs }}>
             <Title>{job.clientName}</Title>
-            <Subtitle>{job.siteAddress || 'No site address yet'}</Subtitle>
+            <Tappable
+              onPress={() => (job.siteAddress ? copyValue('Address', job.siteAddress) : undefined)}
+              disabled={!job.siteAddress}>
+              <Subtitle>{job.siteAddress || 'No site address yet'}</Subtitle>
+            </Tappable>
           </View>
           <SyncBadge compact />
         </View>
+        <View style={styles.steps}>
+          {steps.map((step, index) => (
+            <View
+              key={step.label}
+              style={[
+                styles.step,
+                {
+                  backgroundColor: step.done ? theme.signedWash : theme.backgroundElement,
+                  borderColor: step.done ? theme.signed : theme.border,
+                },
+              ]}>
+              <Text style={[styles.stepIndex, { color: step.done ? theme.signed : theme.textSecondary }]}>{index + 1}</Text>
+              <Text style={[styles.stepLabel, { color: theme.text }]}>{step.label}</Text>
+            </View>
+          ))}
+        </View>
         <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <Icon name="call-outline" size={14} color={theme.textSecondary} />
-            <Text style={{ color: theme.textSecondary }}>{job.clientPhone || 'No phone'}</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Icon name="mail-outline" size={14} color={theme.textSecondary} />
-            <Text style={{ color: theme.textSecondary }}>{job.clientEmail || 'No email'}</Text>
-          </View>
+          {job.clientPhone ? (
+            <Tappable
+              onPress={() => Linking.openURL(`tel:${job.clientPhone}`)}
+              style={[styles.contact, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+              <Icon name="call-outline" size={16} color={theme.accent} />
+              <Text style={{ color: theme.text, fontWeight: '700' }}>{job.clientPhone}</Text>
+            </Tappable>
+          ) : (
+            <Text style={{ color: theme.textSecondary }}>No phone</Text>
+          )}
+          {job.clientPhone ? (
+            <Tappable
+              onPress={() => copyValue('Phone', job.clientPhone)}
+              style={[styles.iconAction, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+              <Icon name="copy-outline" size={16} color={theme.text} />
+            </Tappable>
+          ) : null}
+          {job.clientEmail ? (
+            <>
+              <Tappable
+                onPress={() => copyValue('Email', job.clientEmail)}
+                style={[styles.contact, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+                <Icon name="mail-outline" size={16} color={theme.accent} />
+                <Text style={{ color: theme.text, fontWeight: '700' }}>{job.clientEmail}</Text>
+              </Tappable>
+              <Tappable
+                onPress={() => copyValue('Email', job.clientEmail)}
+                style={[styles.iconAction, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+                <Icon name="copy-outline" size={16} color={theme.text} />
+              </Tappable>
+            </>
+          ) : (
+            <Text style={{ color: theme.textSecondary }}>No email</Text>
+          )}
         </View>
         {job.notes ? <Text style={{ color: theme.text, lineHeight: 22 }}>{job.notes}</Text> : null}
 
@@ -161,24 +221,26 @@ export default function JobDetailScreen() {
         <SecondaryButton label="Edit job" icon="pencil-outline" onPress={() => router.push(`/jobs/${job.id}/edit`)} />
 
         <SectionLabel>Timeline</SectionLabel>
-        <Card>
-          <View style={styles.cardTop}>
-            <View style={[styles.timelineIcon, { backgroundColor: theme.backgroundSelected }]}>
-              <Icon name="document-text-outline" size={16} color={theme.accent} />
+        <Tappable onPress={() => router.push(`/jobs/${job.id}/quote`)} style={{ width: '100%' }}>
+          <Card>
+            <View style={styles.cardTop}>
+              <View style={[styles.timelineIcon, { backgroundColor: theme.backgroundSelected }]}>
+                <Icon name="document-text-outline" size={16} color={theme.accent} />
+              </View>
+              <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>Original quote</Text>
+              <Pill
+                label={quote ? 'Quoted' : 'Draft'}
+                icon={quote ? 'checkmark-circle' : 'time-outline'}
+                tone={quote ? 'quote' : 'warning'}
+              />
             </View>
-            <Text style={[styles.itemTitle, { color: theme.text, flex: 1 }]}>Original quote</Text>
-            <Pill
-              label={quote ? 'Quoted' : 'Draft'}
-              icon={quote ? 'checkmark-circle' : 'time-outline'}
-              tone={quote ? 'quote' : 'warning'}
-            />
-          </View>
-          <Money style={{ color: theme.textSecondary }}>
-            {quote
-              ? `${lines.length} line ${lines.length === 1 ? 'item' : 'items'} · ${formatCad(totals.quote.totalCents)}`
-              : 'No quote saved yet'}
-          </Money>
-        </Card>
+            <Money style={{ color: theme.textSecondary }}>
+              {quote
+                ? `${lines.length} line ${lines.length === 1 ? 'item' : 'items'} · ${formatCad(totals.quote.totalCents)}`
+                : 'No quote saved yet. Tap to build it.'}
+            </Money>
+          </Card>
+        </Tappable>
         {orders.length === 0 ? (
           <Subtitle>No change orders yet. Log an extra or credit when the job changes.</Subtitle>
         ) : (
@@ -186,7 +248,7 @@ export default function JobDetailScreen() {
             <Tappable key={order.id} onPress={() => router.push(`/jobs/${job.id}/change/${order.id}`)} style={{ width: '100%' }}>
               <Card>
                 <View style={styles.cardTop}>
-                  <View style={[styles.timelineIcon, { backgroundColor: order.status === 'signed' ? '#ECFDF5' : '#FFFBEB' }]}>
+                  <View style={[styles.timelineIcon, { backgroundColor: order.status === 'signed' ? theme.signedWash : theme.warningWash }]}>
                     <Icon
                       name={order.status === 'signed' ? 'lock-closed' : 'alert-circle-outline'}
                       size={16}
@@ -197,7 +259,7 @@ export default function JobDetailScreen() {
                   <Pill
                     label={order.status === 'signed' ? 'Signed Changes' : 'Needs signature'}
                     icon={order.status === 'signed' ? 'lock-closed' : 'create-outline'}
-                    tone={order.status === 'signed' ? 'locked' : 'warning'}
+                    tone={order.status === 'signed' ? 'success' : 'warning'}
                   />
                 </View>
                 <Money style={{ color: theme.textSecondary }}>
@@ -233,8 +295,38 @@ export default function JobDetailScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  steps: { flexDirection: 'row', gap: Spacing.sm },
+  step: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  stepIndex: { fontSize: 12, fontWeight: '800' },
+  stepLabel: { fontSize: 13, fontWeight: '800' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
+  contact: {
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  iconAction: {
+    width: 36,
+    height: 36,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   hero: { borderRadius: Radius.card, padding: Spacing.xl, gap: Spacing.sm },
   totalLabel: { color: '#CBD5E1', fontSize: 13, fontWeight: '700' },
   total: { color: '#FFFFFF', fontSize: 32, fontWeight: '800' },

@@ -1,8 +1,14 @@
 import { Alert, Platform } from 'react-native';
 
+import { publishToast } from '@/services/toast';
+
 export function notice(title: string, message?: string): void {
+  const text = message ? `${title}. ${message}` : title;
+  if (publishToast(text)) {
+    return;
+  }
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    window.alert(message ? `${title}\n${message}` : title);
+    window.alert(text);
     return;
   }
   Alert.alert(title, message);

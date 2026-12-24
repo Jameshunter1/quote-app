@@ -64,6 +64,8 @@ describe('quote PDF HTML', () => {
     expect(html).toContain('C$372.90');
     expect(html).toContain('Includes patching');
     expect(html).toContain('Job photo');
+    expect(html).toContain('tabular-nums');
+    expect(html).toContain('class="totals"');
   });
 
   it('omits HST when the quote has tax turned off', () => {

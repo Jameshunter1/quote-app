@@ -6,6 +6,7 @@ import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ToastHost } from '@/components/ToastHost';
 import { Colors } from '@/constants/theme';
 import { initializeDatabase } from '@/db/database';
 import { DATABASE_NAME } from '@/db/schema';
@@ -71,7 +72,10 @@ export default function RootLayout() {
         <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} useSuspense>
           <AppStateProvider>
             <StatusBar style="dark" />
-            <AppStack />
+            <View style={{ flex: 1 }}>
+              <AppStack />
+              <ToastHost />
+            </View>
           </AppStateProvider>
         </SQLiteProvider>
       </GestureHandlerRootView>

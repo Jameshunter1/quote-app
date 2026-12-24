@@ -92,11 +92,14 @@ export default function SettingsScreen() {
               label="Contractor name"
               value={settings.contractorName}
               onChangeText={(contractorName) => setSettings((current) => ({ ...current, contractorName }))}
+              placeholder="Name on the PDF"
             />
             <Field
               label="Contractor phone"
               value={settings.contractorPhone}
               onChangeText={(contractorPhone) => setSettings((current) => ({ ...current, contractorPhone }))}
+              placeholder="416-555-0100"
+              keyboardType="phone-pad"
             />
             <PrimaryButton label="Save company details" icon="save-outline" onPress={save} />
           </Card>
@@ -117,8 +120,15 @@ export default function SettingsScreen() {
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
+              placeholder="you@company.com"
             />
-            <Field label="Sync password" value={password} onChangeText={setPassword} secureTextEntry />
+            <Field
+              label="Sync password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              placeholder="Account password"
+            />
             <SecondaryButton label="Sign in or create sync account" icon="log-in-outline" onPress={signIn} />
             <SecondaryButton label="Sync now" icon="sync-outline" onPress={() => syncNow()} />
             <SecondaryButton label="Sign out of sync" icon="log-out-outline" onPress={signOut} />

@@ -1,12 +1,23 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { Icon } from '@/components/Icon';
 import { SyncBadge } from '@/components/SyncBadge';
-import { EmptyState, Field, Money, Pill, PrimaryButton, Screen, Subtitle, Tappable, Title } from '@/components/ui';
+import {
+  Chip,
+  EmptyState,
+  Money,
+  Pill,
+  PrimaryButton,
+  Screen,
+  SearchField,
+  Subtitle,
+  Tappable,
+  Title,
+} from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { getJobRunningTotalCents, getQuoteForJob, listChangeOrders, listJobs } from '@/db/repository';
 import { formatCad } from '@/domain/money';
@@ -15,18 +26,22 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
 
 type JobStatus = 'Draft' | 'Quoted' | 'Signed Changes';
+type JobFilter = 'All' | JobStatus;
 
 interface JobCard extends Job {
   totalCents: number;
   status: JobStatus;
+  awaitingSignature: boolean;
 }
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('') || 'J';
+  return (
+    parts
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'J'
+  );
 }
 
 export default function JobsScreen() {
@@ -35,6 +50,7 @@ export default function JobsScreen() {
   const { revision } = useAppState();
   const [jobs, setJobs] = useState<JobCard[]>([]);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<JobFilter>('All');
 
   useEffect(() => {
     (async () => {
@@ -52,6 +68,7 @@ export default function JobsScreen() {
           ...job,
           totalCents: await getJobRunningTotalCents(db, job),
           status,
+          awaitingSignature: orders.some((order) => order.status !== 'signed'),
         });
       }
       setJobs(cards);
@@ -60,13 +77,17 @@ export default function JobsScreen() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) {
-      return jobs;
-    }
-    return jobs.filter((job) =>
-      [job.clientName, job.siteAddress, job.clientPhone].some((value) => value.toLowerCase().includes(needle)),
-    );
-  }, [jobs, query]);
+    return jobs.filter((job) => {
+      const matchesFilter = filter === 'All' || job.status === filter;
+      const matchesQuery =
+        !needle ||
+        [job.clientName, job.siteAddress, job.clientPhone].some((value) => value.toLowerCase().includes(needle));
+      return matchesFilter && matchesQuery;
+    });
+  }, [jobs, query, filter]);
+
+  const draftCount = jobs.filter((job) => job.status === 'Draft').length;
+  const signatureCount = jobs.filter((job) => job.awaitingSignature).length;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -80,13 +101,25 @@ export default function JobsScreen() {
           <Subtitle>Quote on site. Sign the change before you leave.</Subtitle>
         </View>
         <PrimaryButton label="Start a new job" icon="add" onPress={() => router.push('/jobs/new')} />
-        <Field
-          label="Find a job"
-          placeholder="Client, address, or phone"
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-        />
+        {jobs.length > 0 ? (
+          <View style={[styles.summary, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+            <Text style={[styles.summaryText, { color: theme.text }]}>
+              {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}
+            </Text>
+            <Text style={[styles.summaryText, { color: theme.warning }]}>{draftCount} draft</Text>
+            <Text style={[styles.summaryText, { color: theme.quote }]}>{signatureCount} to sign</Text>
+          </View>
+        ) : null}
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search client, address, or phone" />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterScroll}
+          contentContainerStyle={styles.filters}>
+          {(['All', 'Draft', 'Quoted', 'Signed Changes'] as JobFilter[]).map((item) => (
+            <Chip key={item} label={item} active={filter === item} onPress={() => setFilter(item)} />
+          ))}
+        </ScrollView>
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}
@@ -99,7 +132,7 @@ export default function JobsScreen() {
               body={
                 jobs.length === 0
                   ? 'Create the first job on site. It stays on this phone even with no signal.'
-                  : 'Try the client name, street, or phone number.'
+                  : 'Try another status, client name, street, or phone number.'
               }
             />
           }
@@ -123,8 +156,25 @@ export default function JobsScreen() {
                       {item.clientName}
                     </Text>
                     <Pill
-                      label={item.status}
-                      tone={item.status === 'Signed Changes' ? 'locked' : item.status === 'Quoted' ? 'quote' : 'warning'}
+                      label={item.awaitingSignature ? 'Needs signature' : item.status}
+                      icon={
+                        item.awaitingSignature
+                          ? 'create-outline'
+                          : item.status === 'Signed Changes'
+                            ? 'lock-closed'
+                            : item.status === 'Quoted'
+                              ? 'checkmark-circle'
+                              : 'time-outline'
+                      }
+                      tone={
+                        item.awaitingSignature
+                          ? 'warning'
+                          : item.status === 'Signed Changes'
+                            ? 'success'
+                            : item.status === 'Quoted'
+                              ? 'quote'
+                              : 'warning'
+                      }
                     />
                   </View>
                   <Text style={{ color: theme.textSecondary, fontSize: 14 }} numberOfLines={1}>
@@ -147,6 +197,18 @@ const styles = StyleSheet.create({
   header: { gap: Spacing.xs },
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md },
   brand: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2 },
+  summary: {
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  summaryText: { fontSize: 13, fontWeight: '800' },
+  filterScroll: { flexGrow: 0, flexShrink: 0 },
+  filters: { gap: Spacing.sm, paddingRight: Spacing.sm, alignItems: 'center' },
   card: {
     borderWidth: 1,
     borderRadius: Radius.card,
