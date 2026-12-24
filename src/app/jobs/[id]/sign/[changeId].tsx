@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { SignaturePad } from '@/components/SignaturePad';
 import { ErrorText, Field, HeroCard, Money, PrimaryButton, Screen } from '@/components/ui';
@@ -44,7 +44,10 @@ export default function SignChangeOrderScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+        keyboardShouldPersistTaps="handled">
         <HeroCard tone="hub">
           <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
             CUSTOMER APPROVAL
@@ -82,13 +85,15 @@ export default function SignChangeOrderScreen() {
           }}
         />
         <ErrorText>{error}</ErrorText>
+      </ScrollView>
+      <View style={{ paddingBottom: 16 }}>
         <PrimaryButton
           label="Approve and lock"
           icon="lock-closed"
           disabled={!customerName.trim() || !hasInk}
           onPress={sign}
         />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }

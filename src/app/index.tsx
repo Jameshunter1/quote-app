@@ -120,7 +120,7 @@ export default function JobsScreen() {
         const signed = orders.filter((order) => order.status === 'signed');
         const unsigned = orders.find((order) => order.status !== 'signed');
         const quoteLocked = isQuoteLocked(quote);
-        const status: JobStatus = signed.length > 0 ? 'Signed Changes' : quote ? 'Quoted' : 'Draft';
+        const status: JobStatus = signed.length > 0 || quoteLocked ? 'Signed Changes' : quote ? 'Quoted' : 'Draft';
         const latestSigned = signed
           .map((order) => order.signedAtUtc)
           .filter((value): value is string => Boolean(value))
@@ -298,7 +298,7 @@ export default function JobsScreen() {
                   </View>
                   <View style={styles.cardBody}>
                     <View style={styles.cardTop}>
-                      <Text style={[styles.jobName, { color: theme.text, flex: 1 }]} numberOfLines={1}>
+                      <Text style={[styles.jobName, { color: theme.text }]} numberOfLines={1}>
                         {item.clientName}
                       </Text>
                       <Pill
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   },
   avatarLabel: { fontSize: 14, fontWeight: '800' },
   cardBody: { flex: 1, gap: 3 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  cardTop: { gap: 6 },
   jobName: { fontSize: 17, fontWeight: '800' },
   scope: { fontSize: 14, fontWeight: '700' },
   activity: { fontSize: 13, lineHeight: 18, fontWeight: '800' },

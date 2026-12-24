@@ -225,13 +225,15 @@ export default function JobDetailScreen() {
               onPress={() => router.push(`/jobs/${job.id}/change/new`)}
             />
           </View>
-          <View style={{ flex: 1 }}>
-            <SecondaryButton
-              label="Draft quote"
-              icon="sparkles-outline"
-              onPress={() => router.push(`/jobs/${job.id}/ai-draft`)}
-            />
-          </View>
+          {quoteLocked ? null : (
+            <View style={{ flex: 1 }}>
+              <SecondaryButton
+                label="Draft quote"
+                icon="sparkles-outline"
+                onPress={() => router.push(`/jobs/${job.id}/ai-draft`)}
+              />
+            </View>
+          )}
         </View>
         <SecondaryButton label="Edit job" icon="pencil-outline" onPress={() => router.push(`/jobs/${job.id}/edit`)} />
 

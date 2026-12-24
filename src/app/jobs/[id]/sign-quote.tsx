@@ -77,7 +77,10 @@ export default function SignQuoteScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.xxl }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: Spacing.lg, paddingBottom: Spacing.lg }}
+        keyboardShouldPersistTaps="handled">
         <HeroCard tone="hub">
           <Text style={{ color: theme.heroAccent, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 }}>
             CUSTOMER APPROVAL
@@ -136,13 +139,15 @@ export default function SignQuoteScreen() {
           }}
         />
         <ErrorText>{error}</ErrorText>
+      </ScrollView>
+      <View style={{ paddingBottom: Spacing.md }}>
         <PrimaryButton
           label="Approve and lock quote"
           icon="lock-closed"
           disabled={!customerName.trim() || !hasInk}
           onPress={sign}
         />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
