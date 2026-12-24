@@ -27,6 +27,7 @@ export default function SignChangeOrderScreen() {
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const canApprove = Boolean(customerName.trim() && hasInk);
 
   useEffect(() => {
@@ -47,12 +48,12 @@ export default function SignChangeOrderScreen() {
         }
         setLoadError('');
       } catch {
-        setLoadError('Could not load this change order. Go back and try again.');
+        setLoadError('Could not load this change order on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [changeId, db, id]);
+  }, [changeId, db, id, reloadKey]);
 
   async function sign() {
     if (!changeId || !id) return;
@@ -98,6 +99,11 @@ export default function SignChangeOrderScreen() {
           body={loadError}
           actionLabel="Back to job"
           onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );

@@ -77,6 +77,7 @@ export default function QuoteScreen() {
   const [pickerQuery, setPickerQuery] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -107,12 +108,12 @@ export default function QuoteScreen() {
         }
         setLoadError('');
       } catch {
-        setLoadError('Could not load this quote on this device. Go back and try again.');
+        setLoadError('Could not load this quote on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [db, id]);
+  }, [db, id, reloadKey]);
 
   const parsed = useMemo(
     () =>
@@ -263,6 +264,11 @@ export default function QuoteScreen() {
           body={loadError}
           actionLabel="Back to job"
           onPress={() => router.replace(`/jobs/${id}`)}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );
@@ -389,7 +395,7 @@ export default function QuoteScreen() {
       <FormKeyboard withHeader>
         <ScrollView
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 48 }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 72 }}
           keyboardShouldPersistTaps="handled">
           {job ? <Title>{job.clientName}</Title> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
@@ -577,7 +583,11 @@ export default function QuoteScreen() {
           <SearchField value={pickerQuery} onChangeText={setPickerQuery} placeholder="Search labour, pot light, sod…" />
           <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.xl }}>
             {visibleItems.map((item) => (
-              <Tappable key={item.id} onPress={() => addFromPriceItem(item)}>
+              <Tappable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Add ${item.name}`}
+                onPress={() => addFromPriceItem(item)}>
                 <Surface style={styles.priceRow}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>

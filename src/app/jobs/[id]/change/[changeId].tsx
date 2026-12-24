@@ -45,6 +45,7 @@ export default function ChangeOrderDetailScreen() {
   const [showExport, setShowExport] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!changeId || !id) return;
@@ -66,12 +67,12 @@ export default function ChangeOrderDetailScreen() {
         }
         setLoadError('');
       } catch {
-        setLoadError('Could not load this change order. Go back and try again.');
+        setLoadError('Could not load this change order on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [changeId, db, id, revision]);
+  }, [changeId, db, id, revision, reloadKey]);
 
   if (!id || !changeId) {
     return (
@@ -102,6 +103,11 @@ export default function ChangeOrderDetailScreen() {
           body={loadError}
           actionLabel="Back to job"
           onPress={() => router.replace(id ? `/jobs/${id}` : '/')}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );

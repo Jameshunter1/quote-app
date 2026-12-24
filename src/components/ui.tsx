@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
   type PressableProps,
+  type ScrollViewInstance,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
@@ -45,6 +46,20 @@ function KeyboardPad({ children, offset }: { children: ReactNode; offset: number
       {children}
     </KeyboardAvoidingView>
   );
+}
+
+export function useRevealFormError(error: string) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (!error) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [error]);
+  return scrollRef;
 }
 
 export function Screen({
@@ -406,7 +421,11 @@ export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) {
     return null;
   }
-  return <Text style={[styles.error, { color: theme.text }]}>{children}</Text>;
+  return (
+    <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.text }]}>
+      {children}
+    </Text>
+  );
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
@@ -429,16 +448,23 @@ export function MissingState({
   body,
   actionLabel,
   onPress,
+  onRetry,
 }: {
   title: string;
   body: string;
   actionLabel: string;
   onPress: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <>
       <EmptyState icon="alert-circle-outline" title={title} body={body} />
-      <PrimaryButton label={actionLabel} icon="arrow-back" onPress={onPress} />
+      {onRetry ? <PrimaryButton label="Try again" icon="refresh-outline" onPress={onRetry} /> : null}
+      {onRetry ? (
+        <SecondaryButton label={actionLabel} icon="arrow-back" onPress={onPress} />
+      ) : (
+        <PrimaryButton label={actionLabel} icon="arrow-back" onPress={onPress} />
+      )}
     </>
   );
 }

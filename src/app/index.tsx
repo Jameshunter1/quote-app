@@ -236,7 +236,11 @@ export default function JobsScreen() {
           </>
         ) : null}
         {followUps.length > 0 ? (
-          <Tappable onPress={() => router.push(`/jobs/${followUps[0].id}`)} style={{ width: '100%' }}>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={`Follow up on ${followUps[0].clientName}`}
+            onPress={() => router.push(`/jobs/${followUps[0].id}`)}
+            style={{ width: '100%' }}>
             <View style={[styles.nudge, { backgroundColor: theme.warningWash, borderColor: theme.warning }]}>
               <Icon name="alert-circle-outline" size={18} color={theme.warning} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -298,7 +302,11 @@ export default function JobsScreen() {
                   },
                 ]}
               />
-              <Tappable onPress={() => router.push(`/jobs/${item.id}`)} style={{ width: '100%' }}>
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${item.clientName}`}
+                onPress={() => router.push(`/jobs/${item.id}`)}
+                style={{ width: '100%' }}>
                 <View style={styles.cardMain}>
                   <View
                     style={[

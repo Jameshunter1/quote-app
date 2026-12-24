@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Card, ErrorText, Field, FormKeyboard, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, PrimaryButton, Screen, Subtitle, ToggleRow, useRevealFormError } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
 import { notice } from '@/services/notice';
 import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
@@ -19,6 +19,7 @@ export default function NewJobScreen() {
   const [notes, setNotes] = useState('');
   const [hstEnabled, setHstEnabled] = useState(true);
   const [error, setError] = useState('');
+  const scrollRef = useRevealFormError(error);
 
   useEffect(() => {
     getSettings(db)
@@ -58,8 +59,9 @@ export default function NewJobScreen() {
     <Screen>
       <FormKeyboard withHeader>
         <ScrollView
+          ref={scrollRef}
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled">
           <Subtitle>Only the customer name is required. You can add photos and the quote on the next screen.</Subtitle>
           <Card>

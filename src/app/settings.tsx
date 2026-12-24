@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
-import { Card, Field, FormKeyboard, HeroCard, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, ToggleRow } from '@/components/ui';
+import { Card, EmptyState, Field, FormKeyboard, HeroCard, LoadingState, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, ToggleRow } from '@/components/ui';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { getSettings, saveSettings } from '@/db/repository';
 import type { AppSettings } from '@/domain/types';
@@ -26,17 +26,27 @@ export default function SettingsScreen() {
   });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const configured = isSupabaseConfigured();
 
   useEffect(() => {
     getSettings(db)
-      .then(setSettings)
+      .then((next) => {
+        setSettings(next);
+        setLoaded(true);
+      })
       .catch(() => {
-        notice('Could not load settings', 'Company details may be incomplete until you try again.');
+        setLoadError('Could not load settings on this device. Try again.');
+        setLoaded(true);
       });
-  }, [db]);
+  }, [db, reloadKey]);
 
   async function save() {
+    if (!loaded || loadError) {
+      return;
+    }
     try {
       await saveSettings(db, settings);
     } catch (err) {
@@ -48,6 +58,9 @@ export default function SettingsScreen() {
   }
 
   async function setDefaultHst(defaultHstEnabled: boolean) {
+    if (!loaded || loadError) {
+      return;
+    }
     const next = { ...settings, defaultHstEnabled };
     setSettings(next);
     try {
@@ -103,6 +116,23 @@ export default function SettingsScreen() {
                 : 'Local mode. Jobs, quotes, and signatures still work with no account.'}
             </Text>
           </HeroCard>
+          {!loaded ? <LoadingState label="Loading settings…" /> : null}
+          {loadError ? (
+            <>
+              <EmptyState icon="alert-circle-outline" title="Settings could not load" body={loadError} />
+              <PrimaryButton
+                label="Try again"
+                icon="refresh-outline"
+                onPress={() => {
+                  setLoaded(false);
+                  setLoadError('');
+                  setReloadKey((value) => value + 1);
+                }}
+              />
+            </>
+          ) : null}
+          {loaded && !loadError ? (
+          <>
           <SectionLabel>COMPANY PROFILE</SectionLabel>
           <Card style={{ padding: 12 }}>
             <Field
@@ -167,6 +197,8 @@ export default function SettingsScreen() {
               <Subtitle>Cloud sync stays off until credentials are added. Local jobs and signatures still work.</Subtitle>
             )}
           </Card>
+          </>
+          ) : null}
         </ScrollView>
         </FormKeyboard>
       </Screen>

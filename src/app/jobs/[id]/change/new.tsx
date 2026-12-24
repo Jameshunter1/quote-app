@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, Money, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, Money, PrimaryButton, Screen, SecondaryButton, Subtitle, useRevealFormError } from '@/components/ui';
 import { addChangeOrderPhoto, createChangeOrder, getJob, getQuoteForJob } from '@/db/repository';
 import { applyHst, formatCad, parseMoneyInput } from '@/domain/money';
 import { canCreateChangeOrder } from '@/domain/quoteSign';
@@ -48,6 +48,8 @@ export default function NewChangeOrderScreen() {
   const [jobMissing, setJobMissing] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const scrollRef = useRevealFormError(error);
   const theme = useTheme();
   const deltaCents = parseMoneyInput(delta);
   const preview = deltaCents === null ? null : applyHst(deltaCents, hstEnabled);
@@ -63,12 +65,12 @@ export default function NewChangeOrderScreen() {
         setQuoteSigned(canCreateChangeOrder(quote));
         setLoadError('');
       } catch {
-        setLoadError('Could not load this job. Go back and try again.');
+        setLoadError('Could not load this job on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [db, id]);
+  }, [db, id, reloadKey]);
 
   async function save(next: 'draft' | 'sign') {
     if (!id || !title.trim()) {
@@ -126,6 +128,11 @@ export default function NewChangeOrderScreen() {
           body={loadError}
           actionLabel="Back to job"
           onPress={() => router.replace(`/jobs/${id}`)}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );
@@ -161,6 +168,7 @@ export default function NewChangeOrderScreen() {
     <Screen>
       <FormKeyboard withHeader>
         <ScrollView
+          ref={scrollRef}
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
           contentContainerStyle={{ gap: 12, paddingBottom: 72 }}
           keyboardShouldPersistTaps="handled">

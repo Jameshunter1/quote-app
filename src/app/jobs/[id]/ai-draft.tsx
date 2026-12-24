@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle, useRevealFormError } from '@/components/ui';
 import { getJob, getQuoteForJob, listPriceItems, saveQuote } from '@/db/repository';
 import { isQuoteLocked } from '@/domain/quoteSign';
 import { notice } from '@/services/notice';
@@ -32,6 +32,8 @@ export default function AiDraftScreen() {
   const [quoteLocked, setQuoteLocked] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const scrollRef = useRevealFormError(error);
   const canGenerate = Boolean(notes.trim() || photos.length > 0 || voiceUri);
 
   useEffect(() => {
@@ -47,12 +49,12 @@ export default function AiDraftScreen() {
         }
         setLoadError('');
       } catch {
-        setLoadError('Could not load this job. Go back and try again.');
+        setLoadError('Could not load this job on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [db, id]);
+  }, [db, id, reloadKey]);
 
   async function toggleRecord() {
     if (recorderState.isRecording) {
@@ -154,6 +156,11 @@ export default function AiDraftScreen() {
           body={loadError}
           actionLabel="Back to job"
           onPress={() => router.replace(`/jobs/${id}`)}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );
@@ -189,8 +196,9 @@ export default function AiDraftScreen() {
     <Screen>
       <FormKeyboard withHeader>
         <ScrollView
+          ref={scrollRef}
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled">
           <Subtitle>
             Talk through the job or type notes. If you are offline, SiteProof still builds an editable draft from your notes

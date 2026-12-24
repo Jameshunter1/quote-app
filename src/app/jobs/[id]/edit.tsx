@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, PrimaryButton, Screen, ToggleRow } from '@/components/ui';
+import { Card, ErrorText, Field, FormKeyboard, LoadingState, MissingState, PrimaryButton, Screen, ToggleRow, useRevealFormError } from '@/components/ui';
 import { getJob, updateJob } from '@/db/repository';
 import { contactError, isValidEmail, isValidPhone } from '@/domain/contact';
 import { notice } from '@/services/notice';
@@ -23,6 +23,8 @@ export default function EditJobScreen() {
   const [loaded, setLoaded] = useState(false);
   const [missing, setMissing] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const scrollRef = useRevealFormError(error);
 
   useEffect(() => {
     if (!id) return;
@@ -42,10 +44,10 @@ export default function EditJobScreen() {
         setLoaded(true);
       })
       .catch(() => {
-        setLoadError('Could not load this job. Go back and try again.');
+        setLoadError('Could not load this job on this device. Try again.');
         setLoaded(true);
       });
-  }, [db, id]);
+  }, [db, id, reloadKey]);
 
   if (!id || missing) {
     return (
@@ -68,6 +70,12 @@ export default function EditJobScreen() {
           body={loadError}
           actionLabel="Back to jobs"
           onPress={() => router.replace('/')}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setMissing(false);
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );
@@ -113,8 +121,9 @@ export default function EditJobScreen() {
     <Screen>
       <FormKeyboard withHeader>
         <ScrollView
+          ref={scrollRef}
           style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
-          contentContainerStyle={{ gap: 16, paddingBottom: 16 }}
+          contentContainerStyle={{ gap: 16, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled">
           <Card>
             <Field

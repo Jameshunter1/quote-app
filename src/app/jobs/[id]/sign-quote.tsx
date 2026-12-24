@@ -28,6 +28,7 @@ export default function SignQuoteScreen() {
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -43,12 +44,12 @@ export default function SignQuoteScreen() {
         }
         setLoadError('');
       } catch {
-        setLoadError('Could not load this quote. Go back and try again.');
+        setLoadError('Could not load this quote on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [db, id]);
+  }, [db, id, reloadKey]);
 
   async function sign() {
     if (!id) return;
@@ -94,6 +95,11 @@ export default function SignQuoteScreen() {
           body={loadError}
           actionLabel="Back to job"
           onPress={() => router.replace(`/jobs/${id}`)}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );

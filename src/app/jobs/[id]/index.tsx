@@ -57,6 +57,7 @@ export default function JobDetailScreen() {
   const [showExport, setShowExport] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -73,12 +74,12 @@ export default function JobDetailScreen() {
         setLoadError('');
       } catch {
         setJob(null);
-        setLoadError('Could not load this job. Go back and try again.');
+        setLoadError('Could not load this job on this device. Try again.');
       } finally {
         setLoaded(true);
       }
     })();
-  }, [db, id, revision]);
+  }, [db, id, revision, reloadKey]);
 
   if (!id) {
     return (
@@ -109,6 +110,11 @@ export default function JobDetailScreen() {
           body={loadError}
           actionLabel="Back to jobs"
           onPress={() => router.replace('/')}
+          onRetry={() => {
+            setLoaded(false);
+            setLoadError('');
+            setReloadKey((value) => value + 1);
+          }}
         />
       </Screen>
     );
@@ -190,8 +196,11 @@ export default function JobDetailScreen() {
               {job.clientName}
             </Text>
             <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={job.siteAddress ? 'Copy site address' : 'No site address yet'}
               onPress={() => (job.siteAddress ? copyValue('Address', job.siteAddress) : undefined)}
-              disabled={!job.siteAddress}>
+              disabled={!job.siteAddress}
+              style={{ minHeight: 48, justifyContent: 'center' }}>
               <Subtitle>{job.siteAddress || 'No site address yet'}</Subtitle>
             </Tappable>
           </View>
@@ -223,6 +232,8 @@ export default function JobDetailScreen() {
         <View style={styles.metaRow}>
           {job.clientPhone ? (
             <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={`Call ${job.clientPhone}`}
               onPress={() => openContact(`tel:${job.clientPhone}`, 'Could not start a call from this device.')}
               style={[styles.contact, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
               <Icon name="call-outline" size={16} color={theme.accent} />
@@ -231,6 +242,8 @@ export default function JobDetailScreen() {
           ) : null}
           {job.clientPhone ? (
             <Tappable
+              accessibilityRole="button"
+              accessibilityLabel="Copy phone"
               onPress={() => copyValue('Phone', job.clientPhone)}
               style={[styles.iconAction, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
               <Icon name="copy-outline" size={16} color={theme.text} />
@@ -239,12 +252,16 @@ export default function JobDetailScreen() {
           {job.clientEmail ? (
             <>
               <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={`Email ${job.clientEmail}`}
                 onPress={() => openContact(`mailto:${job.clientEmail}`, 'Could not open email from this device.')}
                 style={[styles.contact, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
                 <Icon name="mail-outline" size={16} color={theme.accent} />
                 <Text style={{ color: theme.text, fontWeight: '700' }}>{job.clientEmail}</Text>
               </Tappable>
               <Tappable
+                accessibilityRole="button"
+                accessibilityLabel="Copy email"
                 onPress={() => copyValue('Email', job.clientEmail)}
                 style={[styles.iconAction, { borderColor: theme.borderStrong, backgroundColor: theme.backgroundElement }]}>
                 <Icon name="copy-outline" size={16} color={theme.text} />

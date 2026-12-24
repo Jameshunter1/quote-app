@@ -32,6 +32,7 @@ export default function ProofScreen() {
   const [quotes, setQuotes] = useState<(SignedQuoteProofRecord & { totalCents: number })[]>([]);
   const [changes, setChanges] = useState<SignedProofRecord[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -49,7 +50,7 @@ export default function ProofScreen() {
         setLoadError('Could not load signed records on this device. Try again.');
       }
     })();
-  }, [db, revision]);
+  }, [db, revision, reloadKey]);
 
   const records = useMemo<ProofItem[]>(() => {
     const items: ProofItem[] = [
@@ -83,6 +84,10 @@ export default function ProofScreen() {
             body={loadError}
             actionLabel="Back to jobs"
             onPress={() => router.replace('/')}
+            onRetry={() => {
+              setLoadError('');
+              setReloadKey((value) => value + 1);
+            }}
           />
         ) : (
         <FlatList
@@ -108,7 +113,11 @@ export default function ProofScreen() {
                 ? formatCad(item.totalCents)
                 : formatCad(applyHst(item.record.priceDeltaCents, item.record.hstEnabled).totalCents);
             return (
-              <Tappable onPress={() => router.push(href)} style={{ width: '100%' }}>
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={title}
+                onPress={() => router.push(href)}
+                style={{ width: '100%' }}>
                 <Surface style={styles.card}>
                   <View style={styles.cardTop}>
                     <View style={[styles.iconWrap, { backgroundColor: theme.signedWash }]}>
