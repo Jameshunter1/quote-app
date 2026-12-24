@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { Icon, type IconName } from '@/components/Icon';
@@ -232,11 +232,7 @@ export default function JobsScreen() {
           </Tappable>
         ) : null}
         <SearchField value={query} onChangeText={setQuery} placeholder="Search client, address, phone, or scope" />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filters}>
+        <View style={styles.filters}>
           {(['All', 'Draft', 'Quoted', 'Signed Changes'] as JobFilter[]).map((item) => (
             <Chip
               key={item}
@@ -246,7 +242,7 @@ export default function JobsScreen() {
               onPress={() => setFilter(item)}
             />
           ))}
-        </ScrollView>
+        </View>
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.id}
@@ -375,8 +371,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   nudgeTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
-  filterScroll: { flexGrow: 0, flexShrink: 0 },
-  filters: { gap: Spacing.sm, paddingRight: Spacing.sm, alignItems: 'center' },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   card: {
     padding: Spacing.md,
     gap: Spacing.md,

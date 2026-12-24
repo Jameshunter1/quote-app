@@ -56,20 +56,20 @@ export default function ProofScreen() {
                     <Icon name="lock-closed" size={16} color={theme.signed} />
                   </View>
                   <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    <Text style={{ color: theme.textSecondary }} numberOfLines={1}>
+                    <Text style={[styles.title, { color: theme.text }]}>{item.title}</Text>
+                    <Text style={{ color: theme.textSecondary }}>
                       {item.clientName}
                       {item.siteAddress ? ` · ${item.siteAddress}` : ''}
                     </Text>
                   </View>
-                  <Pill label="Signed" icon="lock-closed" tone="success" />
                 </View>
-                <Text style={[styles.when, { color: theme.signed }]}>
-                  Signed {item.signedAtUtc ? formatRelativeTime(item.signedAtUtc) : 'on this phone'}
-                  {item.customerName ? ` · ${item.customerName}` : ''}
-                </Text>
+                <View style={styles.metaRow}>
+                  <Pill label="Signed" icon="lock-closed" tone="success" />
+                  <Text style={[styles.when, { color: theme.signed, flex: 1 }]}>
+                    Signed {item.signedAtUtc ? formatRelativeTime(item.signedAtUtc) : 'on this phone'}
+                    {item.customerName ? ` · ${item.customerName}` : ''}
+                  </Text>
+                </View>
                 <Money style={{ color: theme.textSecondary, fontWeight: '700' }}>
                   {formatCad(item.priceDeltaCents)} before HST
                 </Money>
@@ -86,7 +86,8 @@ export default function ProofScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   card: { padding: Spacing.lg, gap: Spacing.sm },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },
   iconWrap: {
     width: 32,
     height: 32,
