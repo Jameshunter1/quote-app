@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
 import { SyncBadge } from '@/components/SyncBadge';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, Title, ToggleRow } from '@/components/ui';
+import { Card, Field, PrimaryButton, Screen, SecondaryButton, SectionLabel, Subtitle, Title, ToggleRow } from '@/components/ui';
 import { getSettings, saveSettings } from '@/db/repository';
 import type { AppSettings } from '@/domain/types';
 import { isSupabaseConfigured } from '@/services/config';
@@ -37,6 +37,13 @@ export default function SettingsScreen() {
     notice('Saved', 'Company details will appear on PDF records.');
   }
 
+  async function setDefaultHst(defaultHstEnabled: boolean) {
+    const next = { ...settings, defaultHstEnabled };
+    setSettings(next);
+    await saveSettings(db, next);
+    refresh();
+  }
+
   async function signIn() {
     const supabase = getSupabaseClient();
     if (!supabase) {
@@ -64,13 +71,16 @@ export default function SettingsScreen() {
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <Title>Settings</Title>
-          <SyncBadge />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Title>Settings</Title>
+            <SyncBadge compact />
+          </View>
           <Subtitle>
             {configured
               ? 'Cloud sync is ready. Sign in to back up jobs, photos, quotes, and signed change orders.'
               : 'This phone is in local mode. Jobs, quotes, and signatures still work with no account.'}
           </Subtitle>
+          <SectionLabel>COMPANY PROFILE</SectionLabel>
           <Card>
             <Field
               label="Company name"
@@ -88,14 +98,18 @@ export default function SettingsScreen() {
               value={settings.contractorPhone}
               onChangeText={(contractorPhone) => setSettings((current) => ({ ...current, contractorPhone }))}
             />
+            <PrimaryButton label="Save company details" icon="save-outline" onPress={save} />
+          </Card>
+          <SectionLabel>TAX & DEFAULTS</SectionLabel>
+          <Card>
             <ToggleRow
               label="Default Ontario HST (13%)"
               hint="New jobs start with this tax setting."
               value={settings.defaultHstEnabled}
-              onValueChange={(defaultHstEnabled) => setSettings((current) => ({ ...current, defaultHstEnabled }))}
+              onValueChange={setDefaultHst}
             />
-            <PrimaryButton label="Save company details" onPress={save} />
           </Card>
+          <SectionLabel>CLOUD SYNC</SectionLabel>
           <Card>
             <Field
               label="Sync email"
@@ -105,9 +119,9 @@ export default function SettingsScreen() {
               keyboardType="email-address"
             />
             <Field label="Sync password" value={password} onChangeText={setPassword} secureTextEntry />
-            <SecondaryButton label="Sign in or create sync account" onPress={signIn} />
-            <SecondaryButton label="Sync now" onPress={() => syncNow()} />
-            <SecondaryButton label="Sign out of sync" onPress={signOut} />
+            <SecondaryButton label="Sign in or create sync account" icon="log-in-outline" onPress={signIn} />
+            <SecondaryButton label="Sync now" icon="sync-outline" onPress={() => syncNow()} />
+            <SecondaryButton label="Sign out of sync" icon="log-out-outline" onPress={signOut} />
           </Card>
         </ScrollView>
       </Screen>

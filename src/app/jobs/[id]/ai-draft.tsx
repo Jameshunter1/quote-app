@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import { getJob, listPriceItems, saveQuote } from '@/db/repository';
 import { formatCad } from '@/domain/money';
 import type { QuoteDraft } from '@/domain/types';
@@ -86,6 +86,7 @@ export default function AiDraftScreen() {
           <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>1. Capture the job</Text>
           <SecondaryButton
             label={recorderState.isRecording ? 'Stop voice note' : voiceUri ? 'Re-record voice note' : 'Record voice note'}
+            icon={recorderState.isRecording ? 'stop-circle-outline' : 'mic-outline'}
             onPress={toggleRecord}
           />
           {voiceUri ? <Text style={{ color: theme.textSecondary }}>Voice note saved on this phone.</Text> : null}
@@ -99,20 +100,21 @@ export default function AiDraftScreen() {
           />
           <PhotoStrip uris={photos} onAdd={(uri) => setPhotos((current) => [...current, uri])} />
         </Card>
-        <PrimaryButton label="Generate editable draft" onPress={generate} />
+        <PrimaryButton label="Generate editable draft" icon="sparkles-outline" onPress={generate} />
         {draft ? (
           <Card>
             <Pill
               label={draft.source === 'local-fallback' ? 'Local draft' : 'AI draft'}
+              icon={draft.source === 'local-fallback' ? 'phone-portrait-outline' : 'sparkles-outline'}
               tone={draft.source === 'local-fallback' ? 'warning' : 'success'}
             />
             <Text style={{ color: theme.textSecondary }}>{draft.transcript}</Text>
             {draft.lines.map((line) => (
-              <Text key={`${line.name}-${line.unit}`} style={{ color: theme.text }}>
+              <Money key={`${line.name}-${line.unit}`} style={{ color: theme.text }}>
                 {line.quantity} {line.unit} · {line.name} · {formatCad(line.unitPriceCents)}
-              </Text>
+              </Money>
             ))}
-            <PrimaryButton label="Review and edit quote" onPress={applyDraft} />
+            <PrimaryButton label="Review and edit quote" icon="arrow-forward" onPress={applyDraft} />
           </Card>
         ) : null}
       </ScrollView>

@@ -2,14 +2,15 @@ import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/Icon';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-const TABS = [
-  { href: '/', label: 'Jobs' },
-  { href: '/price-list', label: 'Prices' },
-  { href: '/settings', label: 'Settings' },
-] as const;
+const TABS: { href: '/' | '/price-list' | '/settings'; label: string; icon: IconName; activeIcon: IconName }[] = [
+  { href: '/', label: 'Jobs', icon: 'briefcase-outline', activeIcon: 'briefcase' },
+  { href: '/price-list', label: 'Prices', icon: 'pricetag-outline', activeIcon: 'pricetag' },
+  { href: '/settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
+];
 
 export function BottomNav() {
   const theme = useTheme();
@@ -41,6 +42,7 @@ export function BottomNav() {
                   opacity: pressed ? 0.72 : 1,
                 },
               ]}>
+              <Icon name={active ? tab.activeIcon : tab.icon} size={20} color={active ? theme.accent : theme.textSecondary} />
               <Text style={[styles.label, { color: active ? theme.accent : theme.textSecondary }]}>{tab.label}</Text>
             </Pressable>
           );
@@ -65,13 +67,15 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.control,
+    gap: 2,
+    paddingVertical: 6,
   },
   label: {
-    fontSize: 15,
+    fontSize: 12,
     fontWeight: '800',
   },
 });

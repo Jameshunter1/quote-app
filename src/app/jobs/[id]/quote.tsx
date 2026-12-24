@@ -1,12 +1,23 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { ExportSheet } from '@/components/ExportSheet';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, Tappable, ToggleRow } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Icon } from '@/components/Icon';
+import {
+  EmptyState,
+  Field,
+  Money,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  Subtitle,
+  Tappable,
+  ToggleRow,
+} from '@/components/ui';
+import { Radius, Spacing, tabularNums } from '@/constants/theme';
 import {
   getJob,
   getQuoteForJob,
@@ -190,63 +201,107 @@ export default function QuoteScreen() {
       <View style={{ flex: 1, minHeight: 0, gap: Spacing.md, overflow: 'hidden' }}>
         <ScrollView
           style={{ flex: 1, minHeight: 0 }}
-          contentContainerStyle={{ gap: Spacing.md, paddingBottom: Spacing.lg }}
+          contentContainerStyle={{ gap: Spacing.md, paddingBottom: 48 }}
           keyboardShouldPersistTaps="handled">
+          {job ? <Subtitle>{job.clientName}</Subtitle> : null}
           <Subtitle>Add saved rates or a custom line. Totals update as you type, including optional 13% HST.</Subtitle>
-          <PrimaryButton label="Add from price list" onPress={() => setShowPicker(true)} />
-          <SecondaryButton label="Add custom line" onPress={addCustom} />
+          <View style={styles.addRow}>
+            <View style={{ flex: 1.2 }}>
+              <PrimaryButton label="Price list" icon="list-outline" onPress={() => setShowPicker(true)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <SecondaryButton label="Custom line" icon="create-outline" onPress={addCustom} />
+            </View>
+          </View>
           {lines.length === 0 ? (
-            <Card>
-              <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>No lines yet</Text>
-              <Subtitle>Start with a saved price item, or add a custom line for this job.</Subtitle>
-            </Card>
+            <EmptyState
+              icon="document-text-outline"
+              title="No lines yet"
+              body="Start with a saved price item, or add a custom line for this job."
+            />
           ) : null}
           {lines.map((line, index) => (
-            <Card key={line.key}>
-              <Field label="Item" value={line.name} onChangeText={(value) => updateLine(index, { name: value })} />
-              <View style={styles.qtyRow}>
+            <View
+              key={line.key}
+              style={[
+                styles.lineCard,
+                {
+                  backgroundColor: theme.backgroundElement,
+                  borderColor: theme.border,
+                  shadowColor: theme.shadow,
+                },
+              ]}>
+              <View style={styles.lineHeader}>
+                <TextInput
+                  value={line.name}
+                  onChangeText={(value) => updateLine(index, { name: value })}
+                  placeholder="Item name"
+                  placeholderTextColor={theme.textSecondary}
+                  style={[styles.nameInput, { color: theme.text, borderColor: theme.border }]}
+                />
+                <Money style={[styles.lineTotal, { color: theme.ink }]}>
+                  {formatCad(lineTotalCents(parsed[index]?.quantity ?? 0, parsed[index]?.unitPriceCents ?? 0))}
+                </Money>
                 <Tappable
                   accessibilityRole="button"
-                  onPress={() => bumpQuantity(index, -1)}
-                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
-                  <Text style={[styles.stepperLabel, { color: theme.text }]}>−</Text>
-                </Tappable>
-                <View style={{ flex: 1 }}>
-                  <Field
-                    label="Qty"
-                    value={line.quantity}
-                    keyboardType="decimal-pad"
-                    onChangeText={(value) => updateLine(index, { quantity: value })}
-                  />
-                </View>
-                <Tappable
-                  accessibilityRole="button"
-                  onPress={() => bumpQuantity(index, 1)}
-                  style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
-                  <Text style={[styles.stepperLabel, { color: theme.text }]}>+</Text>
+                  accessibilityLabel="Remove line"
+                  onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
+                  style={[styles.iconButton, { borderColor: theme.border }]}>
+                  <Icon name="trash-outline" size={16} color={theme.danger} />
                 </Tappable>
               </View>
-              <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Unit" value={line.unit} onChangeText={(value) => updateLine(index, { unit: value })} />
+              <View style={styles.controls}>
+                <View style={styles.qtyBlock}>
+                  <Text style={[styles.controlLabel, { color: theme.textSecondary }]}>Qty</Text>
+                  <View style={styles.stepperRow}>
+                    <Tappable
+                      accessibilityRole="button"
+                      accessibilityLabel="Decrease quantity"
+                      onPress={() => bumpQuantity(index, -1)}
+                      style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                      <Icon name="remove" size={16} color={theme.text} />
+                    </Tappable>
+                    <TextInput
+                      value={line.quantity}
+                      keyboardType="decimal-pad"
+                      onChangeText={(value) => updateLine(index, { quantity: value })}
+                      style={[
+                        styles.qtyInput,
+                        tabularNums,
+                        { color: theme.text, borderColor: theme.border, backgroundColor: theme.background },
+                      ]}
+                    />
+                    <Tappable
+                      accessibilityRole="button"
+                      accessibilityLabel="Increase quantity"
+                      onPress={() => bumpQuantity(index, 1)}
+                      style={[styles.stepper, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}>
+                      <Icon name="add" size={16} color={theme.text} />
+                    </Tappable>
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Field
-                    label="Unit price (C$)"
-                    value={line.unitPrice}
-                    keyboardType="decimal-pad"
-                    onChangeText={(value) => updateLine(index, { unitPrice: value })}
+                <View style={styles.miniField}>
+                  <Text style={[styles.controlLabel, { color: theme.textSecondary }]}>Unit</Text>
+                  <TextInput
+                    value={line.unit}
+                    onChangeText={(value) => updateLine(index, { unit: value })}
+                    style={[styles.miniInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.background }]}
                   />
                 </View>
+                <View style={styles.miniField}>
+                  <Text style={[styles.controlLabel, { color: theme.textSecondary }]}>Unit price</Text>
+                  <View style={[styles.priceWrap, { borderColor: theme.border, backgroundColor: theme.background }]}>
+                    <Text style={[styles.currency, { color: theme.textSecondary }]}>C$</Text>
+                    <TextInput
+                      value={line.unitPrice}
+                      keyboardType="decimal-pad"
+                      onChangeText={(value) => updateLine(index, { unitPrice: value })}
+                      style={[styles.priceInput, tabularNums, { color: theme.text }]}
+                    />
+                  </View>
+                </View>
               </View>
-              <Text style={{ color: theme.quote, fontWeight: '800', fontSize: 16 }}>
-                Line total {formatCad(lineTotalCents(parsed[index]?.quantity ?? 0, parsed[index]?.unitPriceCents ?? 0))}
-              </Text>
-              <SecondaryButton
-                label="Remove line"
-                onPress={() => setLines((current) => current.filter((_, i) => i !== index))}
-              />
-            </Card>
+            </View>
           ))}
           <Field label="Quote notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80 }} />
           <ToggleRow
@@ -257,13 +312,33 @@ export default function QuoteScreen() {
           />
         </ScrollView>
         <View style={[styles.footer, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-          <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
-            Subtotal {formatCad(totals.subtotalCents)} · HST {formatCad(totals.hstCents)}
-          </Text>
-          <Text style={{ color: theme.ink, fontSize: 26, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Text>
-          {status ? <Text style={{ color: theme.ink, fontWeight: '800' }}>{status}</Text> : null}
-          <PrimaryButton label="Save quote" onPress={save} />
-          <SecondaryButton label="Save & Export" onPress={openExport} />
+          <View style={styles.totalRow}>
+            <View style={styles.breakdownCol}>
+              <View style={styles.breakdown}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>Subtotal</Text>
+                <Money style={{ color: theme.text, fontWeight: '700' }}>{formatCad(totals.subtotalCents)}</Money>
+              </View>
+              <View style={styles.breakdown}>
+                <Text style={{ color: theme.textSecondary, fontWeight: '700' }}>
+                  {hstEnabled ? '13% HST' : 'HST off'}
+                </Text>
+                <Money style={{ color: theme.text, fontWeight: '700' }}>{formatCad(totals.hstCents)}</Money>
+              </View>
+            </View>
+            <View style={styles.grandCol}>
+              <Text style={{ color: theme.textSecondary, fontWeight: '700', fontSize: 12 }}>Grand total</Text>
+              <Money style={{ color: theme.ink, fontSize: 22, fontWeight: '800' }}>{formatCad(totals.totalCents)}</Money>
+            </View>
+          </View>
+          {status ? <Text style={{ color: theme.ink, fontWeight: '700' }}>{status}</Text> : null}
+          <View style={styles.footerActions}>
+            <View style={{ flex: 1 }}>
+              <PrimaryButton label="Save" icon="checkmark" onPress={save} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <SecondaryButton label="Export" icon="share-outline" onPress={openExport} />
+            </View>
+          </View>
         </View>
         <BottomSheet visible={showPicker} title="Price list" onClose={() => setShowPicker(false)}>
           <Field
@@ -275,12 +350,19 @@ export default function QuoteScreen() {
           <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: Spacing.sm, paddingBottom: Spacing.md }}>
             {visibleItems.map((item) => (
               <Tappable key={item.id} onPress={() => addFromPriceItem(item)}>
-                <Card>
-                  <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
-                  <Text style={{ color: theme.textSecondary }}>
-                    {item.category} · {formatCad(item.defaultRateCents)} / {item.unit}
-                  </Text>
-                </Card>
+                <View
+                  style={[
+                    styles.priceRow,
+                    { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                  ]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ color: theme.text, fontWeight: '800' }}>{item.name}</Text>
+                    <Text style={{ color: theme.textSecondary }}>{item.category}</Text>
+                  </View>
+                  <Money style={{ color: theme.ink, fontWeight: '800' }}>
+                    {formatCad(item.defaultRateCents)}
+                  </Money>
+                </View>
               </Tappable>
             ))}
           </ScrollView>
@@ -299,22 +381,94 @@ export default function QuoteScreen() {
 }
 
 const styles = StyleSheet.create({
-  qtyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
-  stepper: {
-    width: 52,
-    height: 52,
+  addRow: { flexDirection: 'row', gap: Spacing.sm },
+  lineCard: {
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    padding: Spacing.md,
+    gap: Spacing.md,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  lineHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  nameInput: {
+    flex: 1,
+    minHeight: 40,
+    borderBottomWidth: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    paddingVertical: 6,
+  },
+  lineTotal: { fontSize: 16, fontWeight: '800' },
+  iconButton: {
+    width: 36,
+    height: 36,
     borderWidth: 1,
     borderRadius: Radius.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepperLabel: { fontSize: 28, fontWeight: '700', lineHeight: 30 },
+  controls: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-end', flexWrap: 'wrap' },
+  qtyBlock: { gap: 6 },
+  controlLabel: { fontSize: 12, fontWeight: '700', lineHeight: 16 },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepper: {
+    width: 32,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyInput: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  miniField: { flex: 1, minWidth: 72, gap: 6 },
+  miniInput: {
+    height: 40,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.sm,
+    fontSize: 15,
+  },
+  priceWrap: {
+    height: 40,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    paddingHorizontal: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  currency: { fontSize: 13, fontWeight: '700' },
+  priceInput: { flex: 1, fontSize: 15, fontWeight: '700', paddingVertical: 0 },
   footer: {
-    gap: Spacing.sm,
+    gap: 8,
     borderWidth: 1,
     borderRadius: Radius.card,
     padding: Spacing.md,
     marginBottom: Spacing.sm,
     flexShrink: 0,
+  },
+  totalRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  breakdownCol: { flex: 1, gap: 4 },
+  grandCol: { alignItems: 'flex-end', gap: 2 },
+  breakdown: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
+  footerActions: { flexDirection: 'row', gap: Spacing.sm },
+  priceRow: {
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    padding: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
   },
 });

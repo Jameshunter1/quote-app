@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/Icon';
 import { Tappable } from '@/components/ui';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -38,7 +39,12 @@ export function BottomSheet({
           <View style={[styles.handle, { backgroundColor: theme.border }]} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: theme.text, flex: 1 }]}>{title}</Text>
-            <Tappable accessibilityRole="button" onPress={onClose} style={[styles.close, { borderColor: theme.border }]}>
+            <Tappable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={onClose}
+              style={[styles.close, { borderColor: theme.border }]}>
+              <Icon name="close" size={16} color={theme.text} />
               <Text style={[styles.closeLabel, { color: theme.text }]}>Close</Text>
             </Tappable>
           </View>
@@ -96,6 +102,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   closeLabel: {
     fontSize: 14,

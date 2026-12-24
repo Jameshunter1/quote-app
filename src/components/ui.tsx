@@ -8,11 +8,13 @@ import {
   type PressableProps,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Icon, type IconName } from '@/components/Icon';
+import { MaxContentWidth, Radius, Spacing, TouchTarget, tabularNums } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function Screen({
@@ -72,6 +74,16 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   return <Text style={[styles.eyebrow, { color: theme.accent }]}>{children}</Text>;
 }
 
+export function Money({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<TextStyle>;
+}) {
+  return <Text style={[tabularNums, style]}>{children}</Text>;
+}
+
 export function Field({
   label,
   hint,
@@ -99,7 +111,7 @@ export function Field({
           {
             color: theme.text,
             borderColor: focused ? theme.accent : theme.border,
-            backgroundColor: theme.backgroundElement,
+            backgroundColor: focused ? theme.backgroundSelected : theme.backgroundElement,
             outlineWidth: 0,
           },
           props.style,
@@ -113,10 +125,12 @@ export function PrimaryButton({
   label,
   onPress,
   disabled,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  icon?: IconName;
 }) {
   const theme = useTheme();
   return (
@@ -125,6 +139,7 @@ export function PrimaryButton({
       onPress={onPress}
       disabled={disabled}
       style={[styles.button, { backgroundColor: theme.accent, opacity: disabled ? 0.5 : 1 }]}>
+      {icon ? <Icon name={icon} color={theme.accentText} /> : null}
       <Text style={[styles.buttonLabel, { color: theme.accentText }]}>{label}</Text>
     </Tappable>
   );
@@ -134,10 +149,12 @@ export function SecondaryButton({
   label,
   onPress,
   disabled,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  icon?: IconName;
 }) {
   const theme = useTheme();
   return (
@@ -154,6 +171,7 @@ export function SecondaryButton({
           opacity: disabled ? 0.5 : 1,
         },
       ]}>
+      {icon ? <Icon name={icon} color={theme.text} /> : null}
       <Text style={[styles.buttonLabel, { color: theme.text }]}>{label}</Text>
     </Tappable>
   );
@@ -168,6 +186,7 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
         {
           backgroundColor: theme.backgroundElement,
           borderColor: theme.border,
+          shadowColor: theme.shadow,
         },
         style,
       ]}>
@@ -179,9 +198,11 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 export function Pill({
   label,
   tone = 'neutral',
+  icon,
 }: {
   label: string;
   tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'quote' | 'locked';
+  icon?: IconName;
 }) {
   const theme = useTheme();
   const color =
@@ -198,6 +219,7 @@ export function Pill({
               : theme.ink;
   return (
     <View style={[styles.pill, { backgroundColor: theme.chip, borderColor: theme.border }]}>
+      {icon ? <Icon name={icon} size={12} color={color} /> : null}
       <Text style={[styles.pillLabel, { color }]}>{label}</Text>
     </View>
   );
@@ -213,7 +235,28 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 export function SectionLabel({ children }: { children: ReactNode }) {
   const theme = useTheme();
-  return <Text style={[styles.section, { color: theme.text }]}>{children}</Text>;
+  return <Text style={[styles.section, { color: theme.textSecondary }]}>{children}</Text>;
+}
+
+export function EmptyState({
+  icon,
+  title,
+  body,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Card style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <Icon name={icon} size={22} color={theme.accent} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: theme.text }]}>{title}</Text>
+      <Subtitle>{body}</Subtitle>
+    </Card>
+  );
 }
 
 export function ToggleRow({
@@ -277,7 +320,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    gap: Spacing.xl,
+    gap: Spacing.lg,
   },
   padded: {
     paddingHorizontal: Spacing.xl,
@@ -289,29 +332,29 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
     fontWeight: '800',
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
     fontWeight: '500',
   },
   body: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
     fontWeight: '500',
   },
   eyebrow: {
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
   field: {
     gap: Spacing.sm,
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
   hint: {
@@ -323,7 +366,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.lg,
-    fontSize: 17,
+    fontSize: 16,
   },
   button: {
     minHeight: TouchTarget,
@@ -331,12 +374,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.lg,
+    flexDirection: 'row',
+    gap: Spacing.sm,
   },
   secondary: {
     borderWidth: 1,
   },
   buttonLabel: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
   },
   card: {
@@ -344,6 +389,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.lg,
     gap: Spacing.sm,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   pill: {
     alignSelf: 'flex-start',
@@ -351,6 +400,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   pillLabel: {
     fontSize: 12,
@@ -361,9 +413,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   section: {
-    fontSize: 16,
+    fontSize: 12,
     fontWeight: '800',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
     marginTop: Spacing.xs,
+  },
+  empty: {
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+  },
+  emptyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '800',
   },
   toggle: {
     minHeight: TouchTarget,

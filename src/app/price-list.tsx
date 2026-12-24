@@ -3,7 +3,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNav } from '@/components/BottomNav';
-import { Card, Field, PrimaryButton, Screen, SecondaryButton, Subtitle, Title } from '@/components/ui';
+import { SyncBadge } from '@/components/SyncBadge';
+import {
+  Card,
+  EmptyState,
+  Field,
+  Money,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  SectionLabel,
+  Subtitle,
+  Title,
+} from '@/components/ui';
 import { PRICE_CATEGORIES } from '@/data/seedPriceItems';
 import { deletePriceItem, listPriceItems, upsertPriceItem } from '@/db/repository';
 import { formatCad, parseMoneyInput } from '@/domain/money';
@@ -79,10 +91,14 @@ export default function PriceListScreen() {
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <Screen edges={['top', 'left', 'right']} style={{ paddingBottom: 0 }}>
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <Title>Price list</Title>
+          <View style={styles.header}>
+            <Title>Price list</Title>
+            <SyncBadge compact />
+          </View>
           <Subtitle>Saved rates for on-site quotes. Starter trade items are already loaded.</Subtitle>
           <PrimaryButton
             label={showForm ? 'Hide item form' : 'Add a price item'}
+            icon={showForm ? 'chevron-up' : 'add'}
             onPress={() => {
               if (showForm && !editingId) {
                 resetForm();
@@ -116,27 +132,36 @@ export default function PriceListScreen() {
                   );
                 })}
               </View>
-              <PrimaryButton label={editingId ? 'Update item' : 'Save item'} onPress={save} />
-              {editingId ? <SecondaryButton label="Cancel edit" onPress={resetForm} /> : null}
+              <PrimaryButton label={editingId ? 'Update item' : 'Save item'} icon="checkmark" onPress={save} />
+              {editingId ? <SecondaryButton label="Cancel edit" icon="close" onPress={resetForm} /> : null}
             </Card>
           ) : null}
           <Field label="Search prices" value={query} onChangeText={setQuery} placeholder="Item or trade" />
+          {grouped.length === 0 ? (
+            <EmptyState icon="pricetag-outline" title="No matching prices" body="Try another item name or trade." />
+          ) : null}
           {grouped.map((entry) => (
             <View key={entry.group} style={{ gap: 8 }}>
-              <Text style={[styles.group, { color: theme.ink }]}>{entry.group}</Text>
+              <SectionLabel>{entry.group}</SectionLabel>
               {entry.items.map((item) => (
                 <Card key={item.id}>
-                  <Text style={{ color: theme.text, fontWeight: '800', fontSize: 18 }}>{item.name}</Text>
-                  <Text style={{ color: theme.textSecondary }}>
-                    {formatCad(item.defaultRateCents)} / {item.unit}
-                  </Text>
+                  <View style={styles.itemTop}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={{ color: theme.text, fontWeight: '800', fontSize: 17 }}>{item.name}</Text>
+                      <Text style={{ color: theme.textSecondary }}>per {item.unit}</Text>
+                    </View>
+                    <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 18 }}>
+                      {formatCad(item.defaultRateCents)}
+                    </Money>
+                  </View>
                   <View style={styles.row}>
                     <View style={{ flex: 1 }}>
-                      <SecondaryButton label="Edit" onPress={() => startEdit(item)} />
+                      <SecondaryButton label="Edit" icon="create-outline" onPress={() => startEdit(item)} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <SecondaryButton
                         label="Delete"
+                        icon="trash-outline"
                         onPress={async () => {
                           const confirmed = await confirmAction(
                             'Delete this price item?',
@@ -161,8 +186,9 @@ export default function PriceListScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
-  group: { fontSize: 14, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 6 },
+  itemTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', gap: 8 },
 });

@@ -35,9 +35,9 @@ export default function SignChangeOrderScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-          <Card>
-            <Subtitle>Hand the phone to the customer. After they sign, this change order locks and cannot be edited.</Subtitle>
-          </Card>
+        <Card>
+          <Subtitle>Hand the phone to the customer. After they sign, this change order locks and cannot be edited.</Subtitle>
+        </Card>
         <Field
           label="Customer name"
           value={customerName}
@@ -57,7 +57,7 @@ export default function SignChangeOrderScreen() {
           }}
         />
         <ErrorText>{error}</ErrorText>
-        <PrimaryButton label="Approve and lock" onPress={sign} />
+        <PrimaryButton label="Approve and lock" icon="lock-closed" onPress={sign} />
       </ScrollView>
     </Screen>
   );

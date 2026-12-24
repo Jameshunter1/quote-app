@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
-import { ErrorText, Field, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
+import { Card, ErrorText, Field, PrimaryButton, Screen, Subtitle, ToggleRow } from '@/components/ui';
 import { createJob, getSettings } from '@/db/repository';
 import { useAppState } from '@/store/AppState';
 
@@ -41,32 +41,34 @@ export default function NewJobScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
           <Subtitle>Only the customer name is required. You can add photos and the quote on the next screen.</Subtitle>
-          <Field
-            label="Customer name"
-            hint="This is the name that appears on the quote and PDF."
-            value={clientName}
-            onChangeText={(value) => {
-              setClientName(value);
-              setError('');
-            }}
-            autoCapitalize="words"
-          />
-          <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
-          <Field
-            label="Email"
-            value={clientEmail}
-            onChangeText={setClientEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-          <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
-          <Field
-            label="Job notes"
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            style={{ minHeight: 96, textAlignVertical: 'top' }}
-          />
+          <Card>
+            <Field
+              label="Customer name"
+              hint="This is the name that appears on the quote and PDF."
+              value={clientName}
+              onChangeText={(value) => {
+                setClientName(value);
+                setError('');
+              }}
+              autoCapitalize="words"
+            />
+            <Field label="Phone" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" />
+            <Field
+              label="Email"
+              value={clientEmail}
+              onChangeText={setClientEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <Field label="Site address" value={siteAddress} onChangeText={setSiteAddress} />
+            <Field
+              label="Job notes"
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              style={{ minHeight: 96, textAlignVertical: 'top' }}
+            />
+          </Card>
           <ToggleRow
             label="Apply Ontario HST (13%)"
             hint="You can change this later on the quote."
@@ -74,7 +76,7 @@ export default function NewJobScreen() {
             onValueChange={setHstEnabled}
           />
           <ErrorText>{error}</ErrorText>
-          <PrimaryButton label="Save job and continue" onPress={save} />
+          <PrimaryButton label="Save job and continue" icon="arrow-forward" onPress={save} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

@@ -1,25 +1,29 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppState } from '@/store/AppState';
 
-export function SyncBadge() {
+export function SyncBadge({ compact = false }: { compact?: boolean }) {
   const theme = useTheme();
   const { syncStatus, localMode } = useAppState();
   const color =
     syncStatus === 'Offline' ? theme.offline : syncStatus === 'Pending Sync' ? theme.pending : theme.synced;
   const wash =
-    syncStatus === 'Offline' ? '#FEF2F2' : syncStatus === 'Pending Sync' ? '#FFFBEB' : '#F0FDF4';
+    syncStatus === 'Offline' ? '#FEF2F2' : syncStatus === 'Pending Sync' ? '#FFFBEB' : '#ECFDF5';
+  const icon = syncStatus === 'Offline' ? 'cloud-offline-outline' : syncStatus === 'Pending Sync' ? 'sync-outline' : 'checkmark-circle';
 
   return (
-    <View style={[styles.badge, { backgroundColor: wash, borderColor: theme.border }]}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
+    <View style={[styles.badge, compact ? styles.compact : null, { backgroundColor: wash, borderColor: theme.border }]}>
+      <Icon name={icon} size={compact ? 14 : 16} color={color} />
       <View>
         <Text style={[styles.label, { color }]}>{syncStatus}</Text>
-        <Text style={[styles.caption, { color: theme.textSecondary }]}>
-          {localMode ? 'Saved on this phone' : 'Cloud sync on'}
-        </Text>
+        {compact ? null : (
+          <Text style={[styles.caption, { color: theme.textSecondary }]}>
+            {localMode ? 'Saved on this phone' : 'Cloud sync on'}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -36,13 +40,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     alignSelf: 'flex-start',
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  compact: {
+    borderRadius: 999,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
   },
   caption: {

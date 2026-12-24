@@ -95,6 +95,7 @@ export function SignaturePad({
       </View>
       <SecondaryButton
         label="Clear signature"
+        icon="refresh-outline"
         onPress={() => {
           strokesRef.current = [];
           setStrokes([]);

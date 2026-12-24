@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { ExportSheet } from '@/components/ExportSheet';
 import { PhotoStrip } from '@/components/PhotoStrip';
-import { Card, Field, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
+import { Card, Field, Money, Pill, PrimaryButton, Screen, SecondaryButton, Subtitle } from '@/components/ui';
 import {
   addChangeOrderPhoto,
   getChangeOrder,
@@ -92,43 +92,57 @@ export default function ChangeOrderDetailScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        <Pill label={locked ? 'Signed and locked' : 'Draft'} tone={locked ? 'locked' : 'warning'} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <Pill
+            label={locked ? 'Signed and locked' : 'Draft'}
+            icon={locked ? 'lock-closed' : 'create-outline'}
+            tone={locked ? 'locked' : 'warning'}
+          />
+        </View>
         <Subtitle>
           {locked
             ? 'This proof record cannot be edited. Save or share the PDF if the customer wants a copy.'
             : 'Review the draft, then hand the phone to the customer for a signature.'}
         </Subtitle>
         {locked ? (
-            <Card>
-              <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
-              <Text style={{ color: theme.text }}>{order.description}</Text>
-              <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 20 }}>{formatCad(order.priceDeltaCents)} before HST</Text>
-              <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
-              <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
-              <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
-              <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
-              {order.signatureSvg ? <SvgXml xml={order.signatureSvg} width="100%" height={160} /> : null}
-              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
-            </Card>
+          <Card>
+            <Text style={{ color: theme.text, fontSize: 22, fontWeight: '800' }}>{order.title}</Text>
+            <Text style={{ color: theme.text, lineHeight: 22 }}>{order.description}</Text>
+            <Money style={{ color: theme.ink, fontWeight: '800', fontSize: 20 }}>
+              {formatCad(order.priceDeltaCents)} before HST
+            </Money>
+            <Text style={{ color: theme.textSecondary }}>If HST is on, 13% is added to this amount in the job running total.</Text>
+            <Text style={{ color: theme.textSecondary }}>Customer: {order.customerName}</Text>
+            <Text style={{ color: theme.textSecondary }}>{order.signedAtLocal}</Text>
+            <Text style={{ color: theme.textSecondary }}>UTC {order.signedAtUtc}</Text>
+            {order.signatureSvg ? <SvgXml xml={order.signatureSvg} width="100%" height={160} /> : null}
+            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Hash {order.contentHash}</Text>
+          </Card>
         ) : (
           <>
-            <Field label="What changed" value={title} onChangeText={setTitle} />
-            <Field
-              label="Details for the customer"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              style={{ minHeight: 96 }}
+            <Card>
+              <Field label="What changed" value={title} onChangeText={setTitle} />
+              <Field
+                label="Details for the customer"
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                style={{ minHeight: 96 }}
+              />
+              <Field
+                label="Price difference before HST (C$)"
+                hint="Use a minus sign for a credit."
+                value={delta}
+                onChangeText={setDelta}
+                keyboardType="numbers-and-punctuation"
+              />
+            </Card>
+            <PrimaryButton label="Save draft" icon="save-outline" onPress={save} />
+            <PrimaryButton
+              label="Get customer signature"
+              icon="create-outline"
+              onPress={() => router.push(`/jobs/${id}/sign/${order.id}`)}
             />
-            <Field
-              label="Price difference before HST (C$)"
-              hint="Use a minus sign for a credit."
-              value={delta}
-              onChangeText={setDelta}
-              keyboardType="numbers-and-punctuation"
-            />
-            <PrimaryButton label="Save draft" onPress={save} />
-            <PrimaryButton label="Get customer signature" onPress={() => router.push(`/jobs/${id}/sign/${order.id}`)} />
           </>
         )}
         <PhotoStrip
@@ -143,7 +157,7 @@ export default function ChangeOrderDetailScreen() {
             }
           }}
         />
-        <SecondaryButton label="Save & Export" onPress={() => setShowExport(true)} />
+        <SecondaryButton label="Save & Export" icon="share-outline" onPress={() => setShowExport(true)} />
       </ScrollView>
       {job && settings ? (
         <ExportSheet

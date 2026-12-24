@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
+import { SecondaryButton } from '@/components/ui';
 import { pickFromLibrary, takePhoto } from '@/services/photos';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -35,7 +37,8 @@ export function PhotoStrip({
     <View style={styles.wrap}>
       {uris.length === 0 ? (
         <View style={[styles.empty, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-          <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>
+          <Icon name="images-outline" size={22} color={theme.textSecondary} />
+          <Text style={{ color: theme.textSecondary, fontWeight: '600', textAlign: 'center' }}>
             {locked ? 'No photos on this record.' : emptyLabel}
           </Text>
         </View>
@@ -48,18 +51,12 @@ export function PhotoStrip({
       )}
       {locked ? null : (
         <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => add(true)}
-            style={[styles.action, { backgroundColor: theme.ink }]}>
-            <Text style={styles.actionLabel}>Take photo</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => add(false)}
-            style={[styles.action, styles.secondary, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
-            <Text style={[styles.actionLabel, { color: theme.text }]}>Choose photo</Text>
-          </Pressable>
+          <View style={{ flex: 1 }}>
+            <SecondaryButton label="Take photo" icon="camera-outline" onPress={() => add(true)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <SecondaryButton label="Choose photo" icon="images-outline" onPress={() => add(false)} />
+          </View>
         </View>
       )}
       {error ? <Text style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
@@ -79,16 +76,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
+    gap: 8,
   },
   actions: { flexDirection: 'row', gap: 8 },
-  action: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondary: { borderWidth: 1 },
-  actionLabel: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   error: { fontWeight: '700' },
 });

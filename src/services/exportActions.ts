@@ -19,19 +19,24 @@ export function quoteExportActions(input: QuoteExportInput): ExportAction[] {
     {
       id: 'save-pdf',
       label: 'Save PDF',
-      hint: 'Save a client-ready quote PDF on this device, or download it on web.',
+      hint: 'Print-ready quote saved to this device',
+      icon: 'download-outline',
+      priority: true,
       run: async () => (await savePdf(await buildQuoteHtml(input), pdfName)).message,
     },
     {
       id: 'share-pdf',
       label: 'Share PDF',
-      hint: 'Open the share sheet for email, SMS, AirDrop, Drive, or another app.',
+      hint: 'Send via email, SMS, or Files',
+      icon: 'share-outline',
+      priority: true,
       run: async () => (await sharePdf(await buildQuoteHtml(input), pdfName)).message,
     },
     {
       id: 'csv',
       label: 'Export CSV',
-      hint: 'Download line items and totals for a spreadsheet.',
+      hint: 'Line items for spreadsheets',
+      icon: 'grid-outline',
       run: async () =>
         (await saveTextFile(buildQuoteCsv(input), exportFilename(input.job.clientName, 'quote', 'csv'), 'text/csv'))
           .message,
@@ -39,7 +44,8 @@ export function quoteExportActions(input: QuoteExportInput): ExportAction[] {
     {
       id: 'json',
       label: 'Export JSON',
-      hint: 'Download a full structured backup of this job and quote.',
+      hint: 'Full structured backup',
+      icon: 'code-slash-outline',
       run: async () =>
         (
           await saveTextFile(
@@ -52,7 +58,8 @@ export function quoteExportActions(input: QuoteExportInput): ExportAction[] {
     {
       id: 'copy',
       label: 'Copy text summary',
-      hint: 'Copy a clean quote summary for texting or email.',
+      hint: 'Ready to paste into a text',
+      icon: 'copy-outline',
       run: async () => (await copyText(buildQuoteTextSummary(input))).message,
     },
   ];
@@ -66,19 +73,24 @@ export function changeOrderExportActions(
     {
       id: 'save-pdf',
       label: 'Save PDF',
-      hint: 'Save the change-order PDF on this device, or download it on web.',
+      hint: 'Print-ready change order saved to this device',
+      icon: 'download-outline',
+      priority: true,
       run: async () => (await savePdf(await buildChangeOrderHtml(input), pdfName)).message,
     },
     {
       id: 'share-pdf',
       label: 'Share PDF',
-      hint: 'Share the change-order record through the system share sheet.',
+      hint: 'Send via email, SMS, or Files',
+      icon: 'share-outline',
+      priority: true,
       run: async () => (await sharePdf(await buildChangeOrderHtml(input), pdfName)).message,
     },
     {
       id: 'json',
       label: 'Export JSON',
-      hint: 'Download a structured backup of this change order.',
+      hint: 'Full structured backup',
+      icon: 'code-slash-outline',
       run: async () =>
         (
           await saveTextFile(
@@ -91,7 +103,8 @@ export function changeOrderExportActions(
     {
       id: 'copy',
       label: 'Copy text summary',
-      hint: 'Copy a clean change-order summary for texting or email.',
+      hint: 'Ready to paste into a text',
+      icon: 'copy-outline',
       run: async () => (await copyText(buildChangeOrderTextSummary(input))).message,
     },
   ];
